@@ -1,0 +1,29 @@
+"""Compute the render job matrix (<= 20 chunks) for a project. Writes to $GITHUB_OUTPUT."""
+import json
+import math
+import os
+import re
+import sys
+
+project, profile = sys.argv[1], sys.argv[2]
+if not re.fullmatch(r"[A-Za-z0-9_-]+", project) or profile not in ("fast", "quality"):
+    sys.exit("invalid project or profile")
+
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+proj = json.load(open(os.path.join(root, "projects", project, "project.json")))
+prof = json.load(open(os.path.join(root, "profiles.json")))[profile]
+if not 1 <= proj["duration_s"] <= 35:
+    sys.exit("duration_s must be within 1-35 s")
+
+fps = prof["render_fps"]
+frames = round(proj["duration_s"] * fps)
+chunk = math.ceil(frames / 20)
+include, idx, s = [], 0, 1
+while s <= frames:
+    e = min(s + chunk - 1, frames)
+    include.append({"idx": idx, "start": s, "end": e})
+    s, idx = e + 1, idx + 1
+
+with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+    f.write(f"matrix={json.dumps({'include': include})}\nfps={fps}\nframes={frames}\n")
+print(f"{project}/{profile}: {frames} frames @ {fps} fps in {len(include)} chunks of <= {chunk}")

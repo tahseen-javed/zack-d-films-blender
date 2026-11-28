@@ -1,0 +1,9 @@
+{
+  "id": "DEMO-0001",
+  "title": "Pipeline smoke test (not a real video)",
+  "duration_s": 2,
+  "voice": "am_michael",
+  "speed": 1.0,
+  "whisper_model": "tiny.en",
+  "samples_override": 8
+}

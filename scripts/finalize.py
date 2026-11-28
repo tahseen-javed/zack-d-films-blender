@@ -1,0 +1,75 @@
+"""Join chunks, interpolate (fast profile), mix narration, validate, write final.mp4.
+
+Run: python scripts/finalize.py <project> <profile> <chunks_dir> <voice_dir> <out_dir>
+The file is written as final.tmp.mp4 and renamed to final.mp4 only after QC passes.
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+
+project, profile, chunks, voice, out = sys.argv[1:6]
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+proj = json.load(open(os.path.join(root, "projects", project, "project.json")))
+prof = json.load(open(os.path.join(root, "profiles.json")))[profile]
+dur = float(proj["duration_s"])
+os.makedirs(out, exist_ok=True)
+
+files = sorted(glob.glob(os.path.join(chunks, "chunk_*.mp4")))
+if not files:
+    sys.exit("no chunks found")
+lst = os.path.join(out, "list.txt")
+with open(lst, "w") as f:
+    for p in files:
+        f.write(f"file '{os.path.abspath(p)}'\n")
+joined = os.path.join(out, "joined.mp4")
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", joined], check=True)
+
+
+def probe(path):
+    raw = subprocess.check_output(["ffprobe", "-v", "error", "-print_format", "json", "-show_streams", "-show_format", path])
+    return json.loads(raw)
+
+
+wav = os.path.join(voice, "narration.wav")
+nd = float(probe(wav)["format"]["duration"])
+if nd > dur:
+    sys.exit(f"narration {nd:.2f}s is longer than the video {dur:.2f}s")
+
+vchain = ([prof["interpolate"]] if prof.get("interpolate") else []) + ["format=yuv420p"]
+fc = f"[0:v]{','.join(vchain)}[v];[1:a]loudnorm=I=-12:TP=-1.0:LRA=4,aresample=48000,apad[a]"
+tmp = os.path.join(out, "final.tmp.mp4")
+subprocess.run([
+    "ffmpeg", "-y", "-v", "error", "-i", joined, "-i", wav, "-filter_complex", fc,
+    "-map", "[v]", "-map", "[a]", "-t", str(dur), "-r", str(prof["output_fps"]),
+    "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-colorspace", "bt709",
+    "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp,
+], check=True)
+
+# ---- QC (never trust the requested settings) ----
+info = probe(tmp)
+v = next(s for s in info["streams"] if s["codec_type"] == "video")
+a = [s for s in info["streams"] if s["codec_type"] == "audio"]
+checks = {
+    "width_1080": v["width"] == 1080,
+    "height_1920": v["height"] == 1920,
+    "fps_60": v["r_frame_rate"] == "60/1",
+    "codec_h264": v["codec_name"] == "h264",
+    "audio_aac": bool(a) and a[0]["codec_name"] == "aac",
+    "duration_ok": abs(float(info["format"]["duration"]) - dur) < 0.15,
+}
+bd = subprocess.run(["ffmpeg", "-v", "info", "-i", tmp, "-vf", "blackdetect=d=0.4:pix_th=0.08", "-an", "-f", "null", "-"],
+                    capture_output=True, text=True).stderr
+checks["no_black_frames"] = "black_start" not in bd
+ld = subprocess.run(["ffmpeg", "-i", tmp, "-af", "ebur128=peak=true", "-vn", "-f", "null", "-"],
+                    capture_output=True, text=True).stderr
+tail = ld[ld.rfind("Summary:"):] if "Summary:" in ld else ""
+report = {"checks": checks, "format": info["format"]["duration"], "size_bytes": os.path.getsize(tmp), "loudness_summary": tail.strip()}
+json.dump(report, open(os.path.join(out, "qc.json"), "w"), indent=1)
+print(json.dumps(report, indent=1))
+if not all(checks.values()):
+    sys.exit("QC FAILED: " + ", ".join(k for k, ok in checks.items() if not ok))
+os.replace(tmp, os.path.join(out, "final.mp4"))
+print("FINAL_OK")

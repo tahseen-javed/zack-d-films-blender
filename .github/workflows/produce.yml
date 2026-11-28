@@ -1,0 +1,146 @@
+name: produce
+# Full cloud pipeline: voice + parallel Blender render + FFmpeg finish + QC (+ optional Release).
+# Nothing runs on the user's laptop.
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Folder name under projects/"
+        required: true
+        default: DEMO-0001
+      profile:
+        description: "Render profile from profiles.json"
+        type: choice
+        options: [fast, quality]
+        default: fast
+      release:
+        description: "Publish the final MP4 as a GitHub Release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      fps: ${{ steps.p.outputs.fps }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          PROJECT: ${{ inputs.project }}
+          PROFILE: ${{ inputs.profile }}
+        run: python3 scripts/plan_chunks.py "$PROJECT" "$PROFILE"
+
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install voice stack (CPU only)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng ffmpeg jq
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet kokoro soundfile numpy faster-whisper
+      - name: Narration + word timing
+        env:
+          PROJECT: ${{ inputs.project }}
+        run: |
+          P="projects/$PROJECT"
+          mkdir -p out
+          python scripts/voice_kokoro.py "$P/script.txt" out/narration.wav \
+            --voice "$(jq -r '.voice // "am_michael"' $P/project.json)" \
+            --speed "$(jq -r '.speed // 1.0' $P/project.json)"
+          python scripts/word_timing.py out/narration.wav out/words.json \
+            --model "$(jq -r '.whisper_model // "small.en"' $P/project.json)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice
+          path: out/
+          retention-days: 7
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system libs + FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libxi6 libxkbcommon0 libxrender1 libsm6 libxxf86vm1 libxfixes3 libxext6 libgomp1
+      - name: Install Blender 5.3.0
+        run: |
+          curl -fsSL https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz -o "$RUNNER_TEMP/b.tar.xz"
+          mkdir -p "$RUNNER_TEMP/blender" && tar -xf "$RUNNER_TEMP/b.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
+          echo "BLENDER=$RUNNER_TEMP/blender/blender" >> "$GITHUB_ENV"
+      - name: Render frames ${{ matrix.start }}-${{ matrix.end }}
+        env:
+          PROJECT: ${{ inputs.project }}
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          "$BLENDER" -b -P scripts/render_chunk.py -- "$PROJECT" "$PROFILE" ${{ matrix.start }} ${{ matrix.end }} "$RUNNER_TEMP/frames" | tee render.log
+          grep -h 'CREDIT\|CHUNK_DONE' render.log || true
+      - name: Encode chunk (near-lossless)
+        env:
+          FPS: ${{ needs.plan.outputs.fps }}
+          IDX: ${{ matrix.idx }}
+        run: |
+          mkdir -p chunks
+          ffmpeg -y -v error -framerate "$FPS" -start_number ${{ matrix.start }} -i "$RUNNER_TEMP/frames/f_%04d.png" \
+            -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" \
+            -c:v libx264 -preset veryfast -crf 8 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+            "chunks/chunk_$(printf '%04d' "$IDX").mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.idx }}
+          path: chunks/
+          retention-days: 7
+
+  assemble:
+    needs: [plan, voice, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          merge-multiple: true
+          path: chunks
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice
+          path: voice
+      - name: Join, interpolate, mix, validate
+        env:
+          PROJECT: ${{ inputs.project }}
+          PROFILE: ${{ inputs.profile }}
+        run: python3 scripts/finalize.py "$PROJECT" "$PROFILE" chunks voice final
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-${{ inputs.project }}
+          path: |
+            final/final.mp4
+            final/qc.json
+          retention-days: 14
+      - name: Publish Release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT: ${{ inputs.project }}
+        run: |
+          gh release create "$PROJECT-run$GITHUB_RUN_NUMBER" final/final.mp4 \
+            --title "$PROJECT" --notes-file "projects/$PROJECT/script.txt"
