@@ -79,10 +79,21 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg libegl1 libgl1 libxi6 libxkbcommon0 libxrender1 libsm6 libxxf86vm1 libxfixes3 libxext6 libgomp1
+      - name: Cache Blender download
+        id: bcache
+        uses: actions/cache@v4
+        with:
+          path: ~/blender-dl
+          key: blender-5.3.0-linux-x64
+      - name: Download Blender 5.3.0 (retries; many jobs hit the server at once)
+        if: steps.bcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/blender-dl
+          curl -fsSL --retry 8 --retry-delay 15 --retry-all-errors \
+            https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz -o ~/blender-dl/b.tar.xz
       - name: Install Blender 5.3.0
         run: |
-          curl -fsSL https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz -o "$RUNNER_TEMP/b.tar.xz"
-          mkdir -p "$RUNNER_TEMP/blender" && tar -xf "$RUNNER_TEMP/b.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
+          mkdir -p "$RUNNER_TEMP/blender" && tar -xf ~/blender-dl/b.tar.xz -C "$RUNNER_TEMP/blender" --strip-components=1
           echo "BLENDER=$RUNNER_TEMP/blender/blender" >> "$GITHUB_ENV"
       - name: Render frames ${{ matrix.start }}-${{ matrix.end }}
         env:

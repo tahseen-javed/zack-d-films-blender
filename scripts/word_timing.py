@@ -5,9 +5,19 @@ Usage:
 """
 import argparse
 import json
+import subprocess
 import sys
 
+import numpy as np
 from faster_whisper import WhisperModel
+
+
+def load_16k(path: str) -> np.ndarray:
+    """Decode with FFmpeg (avoids PyAV version clashes) to mono float32 16 kHz."""
+    raw = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", "16000", "-f", "f32le", "-"]
+    )
+    return np.frombuffer(raw, dtype=np.float32)
 
 
 def main() -> int:
@@ -18,7 +28,7 @@ def main() -> int:
     a = p.parse_args()
 
     model = WhisperModel(a.model, device="cpu", compute_type="int8")
-    segments, _ = model.transcribe(a.audio, word_timestamps=True, language="en")
+    segments, _ = model.transcribe(load_16k(a.audio), word_timestamps=True, language="en")
     words = [
         {"w": w.word.strip(), "t0": round(w.start, 3), "t1": round(w.end, 3)}
         for seg in segments
