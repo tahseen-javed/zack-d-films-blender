@@ -35,6 +35,14 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
 - **Format:** 1080×1920 (9:16), **60 fps**, MP4, H.264 + AAC, **20–35 s**
   (default 30 s). Verify with FFprobe after render; never trust the requested
   settings alone.
+- **100% Blender visuals (user requirement):** every pixel comes from a
+  Blender render of scenes we build; assets are CC0 imports. No AI
+  image/video generators, no other 3D/game engines, no `generate_3d`.
+  Captions are Blender text objects, not post overlays. Allowed non-Blender
+  tools are for non-picture work only: Kokoro (voice), Whisper (timing),
+  FFmpeg (join/mix/encode). The `fast` profile's FFmpeg in-between frames
+  are the one exception; use `quality` (every frame rendered) when the user
+  wants strictly Blender-only frames.
 - **Zero local load / 0% C drive:** all heavy work (Blender render, Kokoro,
   Whisper, FFmpeg) runs on **GitHub Actions** (free for public repos). Do not
   pip-install the voice stack or render on the user's laptop; do not write
