@@ -84,6 +84,14 @@ projects/<CONTENT-YYYYMMDD-NNNN>/
 The `.py` build scripts are committed; heavy binaries are not. A scene must be
 reproducible from `build/` + Poly Haven ids alone.
 
+## STYLE OVERRIDE
+Read [STYLE.md](STYLE.md) before Phase 3. It was measured from the user's
+reference short and wins over the house formula below wherever they differ
+(POV second-person clue-chain format, ~1.3 s shots, cobalt/amber grade, neon
+red/green annotations, 2–3-word captions at ≈78% height, −12 LUFS audio).
+Diegetic text on phone/screens is allowed; nothing else is written in-frame
+except captions. Stories are always original; never copy the reference's plot.
+
 ## The house formula (what makes it "a Zack video")
 
 1. **Curiosity loop script** — opens a question, closes it in the last line
@@ -197,7 +205,7 @@ Record each block's status in `manifest.json`; commit the build script.
 3. Punch-ins/shakes are already in-camera; only add post punches if a beat
    moved after voice timing (keep scale ≤ 1.06 to avoid softness).
 4. Lay narration from t=0; optional subtle CC0 SFX ducked under voice;
-   `loudnorm=I=-16:TP=-1.5`; trim to narration end + 0.4 s.
+   `loudnorm=I=-12:TP=-1.0:LRA=4`; trim to narration end + 0.4 s.
    Output `final.tmp.mp4` → validate → rename `final.mp4`.
 5. **QC probe:** 1080×1920, 60 fps, H.264, AAC present, duration ≈ narration
    + tail, no black/frozen frames (sample frames with `look` or FFmpeg
