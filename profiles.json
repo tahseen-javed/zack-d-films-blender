@@ -1,0 +1,27 @@
+{
+  "default": "fast",
+  "fast": {
+    "note": "Minimum time. Render at 30 fps, interpolate to 60 fps with FFmpeg minterpolate. Output file is 60 fps but half the frames are synthesized.",
+    "engine": "CYCLES",
+    "samples": 16,
+    "max_bounces": 4,
+    "adaptive_threshold": 0.03,
+    "denoise": true,
+    "motion_blur": true,
+    "render_fps": 30,
+    "output_fps": 60,
+    "interpolate": "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:vsbmc=1"
+  },
+  "quality": {
+    "note": "Slowest. True 60 fps, every frame rendered.",
+    "engine": "CYCLES",
+    "samples": 32,
+    "max_bounces": 12,
+    "adaptive_threshold": 0.01,
+    "denoise": true,
+    "motion_blur": false,
+    "render_fps": 60,
+    "output_fps": 60,
+    "interpolate": null
+  }
+}

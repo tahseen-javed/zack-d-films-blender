@@ -47,6 +47,13 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
   ≤20 chunks (≈1.5–2 h wall for simple scenes, more for rich ones) and
   stitched in a final job. Re-measure with the real scene on the first
   chunk and update the estimate before promising a finish time.
+- **Profiles (`profiles.json`):** default is **`fast`** = Cycles CPU 16 spp +
+  denoise, low bounces, **render at 30 fps (motion blur on), then FFmpeg
+  `minterpolate` to 60 fps in Phase 8**. The file is true 60 fps H.264/AAC
+  but half the frames are synthesized; say so in the report. `quality` =
+  32 spp, every frame rendered at 60 fps; use only when the user asks. Shot
+  timecodes are in seconds, so both profiles share the same plan. Frames per
+  10 s block = `render_fps × 10`.
 - **Time estimates are estimates** until measured by a real Actions run.
 - **Shader nodes by type, never by name** (names are localized):
   `next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")`.
@@ -164,7 +171,8 @@ For each block write `build/blockNN.py` that:
 Preview first at 25–35 % resolution and `look` at key frames; full render
 only after the preview passes QC (style match vs look key, aspect, cut count).
 Record each block's status in `manifest.json`; commit the build script.
-**GATE 6:** all N blocks rendered, frame count = 600 per 10 s block, no gaps.
+**GATE 6:** all N blocks rendered, frame count = `render_fps × 10` per block
+(300 in `fast`, 600 in `quality`), no gaps.
 
 ### Phase 7 — VOICE (one continuous take)
 - Kokoro, `lang_code="a"` (American English), voice **`am_michael`**
@@ -179,8 +187,11 @@ Record each block's status in `manifest.json`; commit the build script.
 **GATE 7:** one narration ≤ N×10 s, words.json, beat map.
 
 ### Phase 8 — EDIT
-1. Encode each block's PNG sequence → `blockNN.mp4` (60 fps, H.264).
-2. Concat blocks (re-encode, uniform 60 fps).
+1. Encode each block's PNG sequence → `blockNN.mp4` (`render_fps`, H.264).
+2. Concat blocks (re-encode, uniform fps). In `fast`, run the profile's
+   `minterpolate` filter once on the stitched video to reach 60 fps, then
+   sample frames at every cut timecode and at fast-motion beats to check
+   for ghosting; if a cut ghosts, re-render that block at 60 fps.
 3. Punch-ins/shakes are already in-camera; only add post punches if a beat
    moved after voice timing (keep scale ≤ 1.06 to avoid softness).
 4. Lay narration from t=0; optional subtle CC0 SFX ducked under voice;
