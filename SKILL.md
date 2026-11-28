@@ -58,11 +58,14 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
   ≤20 chunks (≈1.5–2 h wall for simple scenes, more for rich ones) and
   stitched in a final job. Re-measure with the real scene on the first
   chunk and update the estimate before promising a finish time.
-- **Profiles (`profiles.json`):** default is **`fast`** = Cycles CPU 16 spp +
+- **Profiles (`profiles.json`): PERMANENT DEFAULT = `quality`** (every frame
+  rendered by Blender at true 60 fps, 32 spp; the user's permanent decision —
+  never switch to `fast` unless they explicitly ask again). `fast` is
+  optional only: Cycles CPU 16 spp +
   denoise, low bounces, **render at 30 fps (motion blur on), then FFmpeg
   `minterpolate` to 60 fps in Phase 8**. The file is true 60 fps H.264/AAC
   but half the frames are synthesized; say so in the report. `quality` =
-  32 spp, every frame rendered at 60 fps; use only when the user asks. Shot
+  32 spp, every frame rendered at 60 fps (the default). Shot
   timecodes are in seconds, so both profiles share the same plan. Frames per
   10 s block = `render_fps × 10`.
 - **Production engine:** Actions → **produce** (`project`, `profile`,

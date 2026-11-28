@@ -1,5 +1,5 @@
 {
-  "default": "fast",
+  "default": "quality",
   "fast": {
     "note": "Minimum time. Render at 30 fps, interpolate to 60 fps with FFmpeg minterpolate. Output file is 60 fps but half the frames are synthesized.",
     "engine": "CYCLES",
