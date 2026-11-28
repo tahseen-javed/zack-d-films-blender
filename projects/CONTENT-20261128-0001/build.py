@@ -368,7 +368,7 @@ def person(name, P, loc, rotz=0.0, sit=False, lean=0.0, over=None):
 
 def hull_all(J, m, th=0.012):
     for o in J["parts"]:
-        if size(o) >= 0.05:
+        if size(o) >= 0.1:
             hull(o, m, th)
 
 
@@ -395,6 +395,7 @@ def light(kind, loc, energy, col, size=0.1, rot=(0, 0, 0), name="L"):
         ld.shadow_soft_size = size
     o = link(bpy.data.objects.new(name, ld))
     o.location, o.rotation_euler = loc, rot
+    o.visible_camera = False
     return o
 
 
@@ -404,7 +405,7 @@ def build_set():
     parquet = phmat("herringbone_parquet", 0.7)
     planks = phmat("dark_wooden_planks", 0.6, tint=(0.6, 0.45, 0.4))
     leather = phmat("leather_red_03", 2.0)
-    rugm = phmat("fabric_pattern_07", 1.0, tint=(0.8, 0.5, 0.45))
+    rugm = phmat("fabric_pattern_07", 1.0, tint=(0.3, 0.1, 0.08))
     gold = mat("gold", (1.0, 0.7, 0.28), 0.22, metal=1.0)
     dark = mat("dark", (0.04, 0.035, 0.035), 0.5)
     ceil = mat("ceiling", (0.12, 0.03, 0.035), 0.9)
@@ -498,6 +499,7 @@ def build_set():
     G["tbase"] = prim("C", (0.024, 0.024, 0.005), (0.88, 0.03, 1.16), (rad(90), 0, 0), gold, hg)
     G["tbar"] = box(0.857, 0.903, 0.033, 0.05, 1.153, 1.167, gold, parent=hg, bevel=0.003)
     G["hinge"] = hg
+    light("POINT", (-0.95, 1.15, 1.45), 14, (1.0, 0.75, 0.5), 0.05, name="lockfill")
     # clock on the INSIDE face of the door wall: invisible from the hallway
     ck = empty("CLOCK", (1.8, 0.12, 2.15), rot=(0, 0, math.pi))
     prim("T", (0.262, 0.024), (0, -0.01, 0), (rad(90), 0, 0), gold, ck)
@@ -546,7 +548,9 @@ def build_blueprint():
     white = mat("bp_white", (0.85, 0.9, 0.93), 0.65)
     pale = mat("bp_pale", (0.62, 0.78, 0.84), 0.7)
     tan = mat("bp_tan", (0.75, 0.6, 0.45), 0.6)
-    box(BX - 16, BX + 16, -14, 16, -0.3, -0.2, cyan)
+    box(BX - 40, BX + 40, -40, 40, -0.3, -0.2, cyan)
+    box(BX - 40, BX + 40, 16, 16.2, -0.3, 40, cyan)
+    box(BX - 16.2, BX - 16, -40, 40, -0.3, 40, cyan)
     box(BX - 3, BX + 3, 0, 5, -0.2, 0.04, white)
     box(BX - 4, BX + 4, -2.4, 0, -0.2, 0.02, pale)
     for x0, x1, y0, y1 in ((-3.075, -0.5, -0.075, 0.075), (0.5, 3.075, -0.075, 0.075), (-3.075, 3.075, 4.925, 5.075),
@@ -577,11 +581,11 @@ def build_blueprint():
     piv = B["laser"] = empty("laser", tuple(a))
     piv.rotation_euler = (h - a).to_track_quat("Z", "Y").to_euler()
     ln = (h - a).length
-    prim("C", (0.02, 0.02, ln / 2), (0, 0, ln / 2), m=G["neonG"], parent=piv)
+    prim("C", (0.03, 0.03, ln / 2), (0, 0, ln / 2), m=G["neonG"], parent=piv)
     x = B["x"] = empty("redX", (BX + 1.6, -0.2, 0.45))
     face_cam(x)
     for r in (45, -45):
-        prim("B", (0.16, 0.03, 0.02), (0, 0, 0), (0, 0, rad(r)), G["neonR"], x, smooth=False)
+        prim("B", (0.22, 0.04, 0.02), (0, 0, 0), (0, 0, rad(r)), G["neonR"], x, smooth=False)
     sun = light("SUN", (BX, 0, 20), 2.4, (1, 1, 1), name="bp_sun")
     sun.data.angle = rad(8)
     return B
@@ -668,7 +672,6 @@ def captions(main, W, D):
     black = emis("capK", (0, 0, 0), 0.0)
     shadow = fx("capS", (0, 0, 0), 0.0, "flat", alpha=0.55)
     edge = emis("stopEdge", (1, 0.05, 0.03), 5.0)
-    halo = fx("stopHalo", (1, 0.05, 0.03), 3.0, "flat", alpha=0.35)
 
     def text(body, sz, loc, mats, offset=0.0, fmt=None, parent=None):
         cu = bpy.data.curves.new("cap", "FONT")
@@ -690,8 +693,7 @@ def captions(main, W, D):
         g.location = (0, y, 0)
         text(body, sz, (0.006, -0.008, -0.003), [shadow], 0.012, parent=g)
         if glowy:
-            text(body, sz, (0, 0, -0.002), [halo], 0.034, parent=g)
-            text(body, sz, (0, 0, -0.001), [edge], 0.013, parent=g)
+            text(body, sz, (0, 0, -0.001), [edge], 0.014, parent=g)
         else:
             text(body, sz, (0, 0, -0.001), [black], 0.012, parent=g)
         text(body, sz, (0, 0, 0), [white, green, red], 0.0, fmt, parent=g)
@@ -806,6 +808,9 @@ def build(profile, fps):
         except TypeError:
             pass
     sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
+    sc.cycles.transparent_max_bounces = 32
+    sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces, sc.cycles.transmission_bounces = 2, 2, 2
+    sc.cycles.volume_bounces, sc.cycles.sample_clamp_indirect = 0, 3.0
     ph.hdri_world(sc, "modern_buildings_night", "1k", strength=0.15)
     G["font"] = font()
     camera_rig(sc)
@@ -840,8 +845,8 @@ def build(profile, fps):
         hull(o, hG_k, 0.003)
 
     # ---- first-person rigs + foreground shoulder
-    fph = fp_rig("FPH", (0.075, -0.3, -0.34))
-    s = star("badge", 7, 0.046, 0.027, 0.006, G["gold"], (0, 0.06, 0.0), fph)
+    fph = fp_rig("FPH", (0.01, -0.3, -0.29))
+    s = star("badge", 7, 0.05, 0.03, 0.006, G["gold"], (0, 0.06, 0.0), fph)
     prim("C", (0.018, 0.018, 0.002), (0, 0.06, 0.007), m=mat("enamel", (0.02, 0.05, 0.2), 0.2, coat=1), parent=fph)
     hull(s, hG_b, 0.004)
     fpn = fp_rig("FPN", (0.02, -0.14, -0.33))
@@ -868,16 +873,16 @@ def build(profile, fps):
     sh("entry", (0.05, -0.45, 1.3), (0.12, -0.38, 1.26), STRIKE, STRIKE, (40, 44), 3.0)
     sh("key_wide", (1.95, 2.55, 1.25), (1.75, 2.75, 1.15), (0.05, 3.95, 0.72), (0.08, 4.0, 0.7), (28, 30), 3.5)
     sh("key_macro", (0.62, 4.12, 0.72), (0.52, 4.18, 0.69), KEYP, KEYP, (50, 56), 3.0)
-    sh("hero", (0.55, -2.15, 0.45), (0.6, -1.95, 0.5), (0.85, -0.8, 1.45), (0.86, -0.8, 1.5), (24, 26), 2.8)
+    sh("hero", (0.68, -1.68, 0.62), (0.7, -1.55, 0.68), (0.88, -0.82, 1.52), (0.88, -0.82, 1.56), (26, 28), 2.8)
     sh("gunshot", (0.15, -2.1, 1.45), (0.2, -2.0, 1.45), (0.5, -0.6, 1.4), (0.55, -0.6, 1.4), (32, 36), 3.2)
     sh("phone", (0.35, -1.7, 1.5), (0.4, -1.6, 1.47), PH, PH, (40, 45), 2.8)
-    sh("plan_top", (BX + 0.3, 0.2, 9.5), (BX + 0.45, 0.5, 8.3), (BX + 0.3, 1.0, 0), (BX + 0.45, 1.05, 0), (34, 36), 11.0)
+    sh("plan_top", (BX + 0.3, 0.2, 9.5), (BX + 0.45, 0.5, 8.3), (BX + 0.3, 1.0, 0), (BX + 0.45, 1.05, 0), (40, 43), 11.0)
     sh("plan_steps", (BX - 1.7, -4.3, 2.7), (BX - 1.3, -3.9, 2.4), (BX + 0.1, -0.7, 0.1), (BX + 0.15, -0.6, 0.1), (32, 34), 8.0)
     sh("ots", (0.2, -2.2, 1.63), (0.25, -2.1, 1.62), AF, AF, (38, 42), 2.8)
     sh("clock_wall", (0.9, 1.75, 1.65), (1.25, 1.2, 1.85), CLK, CLK, (32, 36), 4.0)
     sh("clock_macro", (1.8, 0.58, 2.15), (1.8, 0.52, 2.15), CLKH, CLKH, (60, 66), 5.6)
     sh("notebook", (-0.35, -1.95, 1.62), (-0.32, -1.85, 1.6), (-0.3, -0.6, 0.9), (-0.3, -0.6, 0.88), (30, 30), 2.8, focus=0.36)
-    sh("sightline", (BX + 3.7, -3.7, 3.1), (BX + 3.3, -3.3, 2.75), (BX + 1.2, -0.35, 0.2), (BX + 1.25, -0.35, 0.2), (30, 33), 8.0)
+    sh("sightline", (BX + 3.0, -3.0, 2.4), (BX + 2.7, -2.7, 2.1), (BX + 1.3, -0.4, 0.25), (BX + 1.3, -0.4, 0.25), (30, 33), 8.0)
     sh("face", (0.8, -1.42, 1.42), (0.81, -1.36, 1.44), AF, AF, (45, 50), 2.4)
     sh("ghost", (0.1, 2.8, 1.9), (0.25, 2.5, 1.85), (1.5, 0.35, 1.45), (1.5, 0.35, 1.45), (26, 28), 4.0)
     sh("clock_end", (1.8, 0.63, 2.15), (1.8, 0.75, 2.15), CLK, CLK, (50, 45), 4.0)  # ends on frame 1's framing
@@ -895,7 +900,7 @@ def build(profile, fps):
     glow(gc, [(f, 2.5 if (f // 18) % 2 else 6.0) for f in range(1, F(D) + 1, 18)])
     krot(G["sec"], 1, [(f, 192 if (f // 12) % 2 else 197) for f in range(1, F(D) + 1, 12)])
     shows(fph, [S["badge"]], pop=False)
-    for f, y in ((F(S["badge"][0]), -0.3), (F(S["badge"][0] + 0.28), -0.11), (F(S["badge"][1]) - 1, -0.1)):
+    for f, y in ((F(S["badge"][0]), -0.3), (F(S["badge"][0] + 0.28), -0.12), (F(S["badge"][1]) - 1, -0.11)):
         fph.location.y = y
         fph.keyframe_insert("location", index=1, frame=f)
     on_at(hG_b, S["badge"][0] + 0.15)
@@ -921,11 +926,11 @@ def build(profile, fps):
     tp = S["phone"][0]
     pic = empty("phoneIcon", (PH[0], PH[1] - 0.04, PH[2] + 0.16))
     face_cam(pic)
-    box(-0.045, 0.045, -0.08, 0.08, -0.004, 0.004, G["neonG"], parent=pic, bevel=0.015)
-    box(-0.036, 0.036, -0.066, 0.066, 0.004, 0.006, mat("screenblack", (0.01, 0.01, 0.012), 0.3), parent=pic)
+    box(-0.032, 0.032, -0.058, 0.058, -0.004, 0.004, G["neonG"], parent=pic, bevel=0.012)
+    box(-0.025, 0.025, -0.048, 0.048, 0.004, 0.006, mat("screenblack", (0.01, 0.01, 0.012), 0.3), parent=pic)
     shows(pic, [(tp + 0.08, S["phone"][1])])
     for i in range(2):
-        r = ring(0.06, 0.003, G["neonG"], (0, 0, 0), pic)
+        r = ring(0.045, 0.003, G["neonG"], (0, 0, 0), pic)
         f0 = F(tp + 0.15 + 0.3 * i)
         kscale(r, [(1, 0), (f0 - 1, 0), (f0, 1.0), (f0 + 24, 2.6), (f0 + 25, 0)])
     tb = S["plan_top"][0]
@@ -942,7 +947,7 @@ def build(profile, fps):
     shows(shoulder, [S["ots"]], pop=False)
     krot(A["sh1"], 0, [(1, 0), (F(to + 0.1), 0), (F(to + 0.4), -55), (F(S["ots"][1]) - 1, -58), (F(S["ots"][1]), 0)])
     shows(fpn, [S["notebook"]], pop=False)
-    shows(no_icon("noClock", (0.0, 0.04, -0.42), 0.05, G["neonR"], G["cam"], clock_inside=True), [(S["notebook"][0] + 0.3, S["notebook"][1])])
+    shows(no_icon("noClock", (0.0, 0.085, -0.42), 0.055, G["neonR"], G["cam"], clock_inside=True), [(S["notebook"][0] + 0.3, S["notebook"][1])])
     tl_ = S["sightline"][0]
     shows(B["mark"], [(tl_ + 0.05, S["sightline"][1])])
     lz = B["laser"]
@@ -960,7 +965,8 @@ def build(profile, fps):
         eyes.keyframe_insert("location", index=0, frame=f)
     shake(tf + 0.05, 0.25, 0.008)
     tgh = S["ghost"][0]
-    vis(gho, [(1, 0.0), (F(tgh), 0.0), (F(tgh + 0.15), 1.0)])
+    vis(gho, [(1, 0.0), (F(tgh), 0.0), (F(tgh + 0.12), 1.0)])
+    shows(GH["root"], [(tgh, D)], pop=False)
     shows(qmark("qGhost", (1.55, 0.75, 2.12), 0.22, G["neonR"]), [(tgh + 0.1, S["ghost"][1])])
 
     # handheld drift on the shake rig (noise on top of shakes)
