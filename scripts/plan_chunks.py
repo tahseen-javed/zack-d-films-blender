@@ -17,7 +17,8 @@ if not 1 <= proj["duration_s"] <= 35:
 
 fps = prof["render_fps"]
 frames = round(proj["duration_s"] * fps)
-chunk = math.ceil(frames / 20)
+n_chunks = max(1, min(60, int(proj.get("chunks", 20))))  # >20 queues behind the free-plan concurrency limit
+chunk = math.ceil(frames / n_chunks)
 include, idx, s = [], 0, 1
 while s <= frames:
     e = min(s + chunk - 1, frames)

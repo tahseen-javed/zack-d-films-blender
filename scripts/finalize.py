@@ -38,11 +38,19 @@ if nd > dur:
     sys.exit(f"narration {nd:.2f}s is longer than the video {dur:.2f}s")
 
 vchain = ([prof["interpolate"]] if prof.get("interpolate") else []) + ["format=yuv420p"]
-fc = f"[0:v]{','.join(vchain)}[v];[1:a]loudnorm=I=-12:TP=-1.0:LRA=4,aresample=48000,apad[a]"
+lufs = float(proj.get("lufs", -12))
+sfx = os.path.join(voice, "sfx.wav")
+inputs = ["-i", joined, "-i", wav]
+if os.path.exists(sfx):  # narration + synthesized SFX/bed (already leveled under the voice)
+    inputs += ["-i", sfx]
+    fc = (f"[0:v]{','.join(vchain)}[v];[1:a]aresample=48000,pan=stereo|c0=c0|c1=c0[n];[2:a]aresample=48000[s];"
+          f"[n][s]amix=inputs=2:duration=longest:normalize=0,loudnorm=I={lufs}:TP=-1.0:LRA=7,aresample=48000,apad[a]")
+else:
+    fc = f"[0:v]{','.join(vchain)}[v];[1:a]loudnorm=I={lufs}:TP=-1.0:LRA=4,aresample=48000,apad[a]"
 tmp = os.path.join(out, "final.tmp.mp4")
 subprocess.run([
-    "ffmpeg", "-y", "-v", "error", "-i", joined, "-i", wav, "-filter_complex", fc,
-    "-map", "[v]", "-map", "[a]", "-t", str(dur), "-r", str(prof["output_fps"]),
+    "ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", fc,
+    "-map", "[v]", "-map", "[a]", "-t", str(dur), "-r", str(prof["output_fps"]), "-ac", "2",
     "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-colorspace", "bt709",
     "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp,
@@ -71,5 +79,11 @@ json.dump(report, open(os.path.join(out, "qc.json"), "w"), indent=1)
 print(json.dumps(report, indent=1))
 if not all(checks.values()):
     sys.exit("QC FAILED: " + ", ".join(k for k, ok in checks.items() if not ok))
-os.replace(tmp, os.path.join(out, "final.mp4"))
+final = os.path.join(out, "final.mp4")
+os.replace(tmp, final)
+# review sheets: hook frames every 0.5 s for 0-4 s, and 1 frame per second
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", final, "-t", "4.2", "-vf", "fps=2,scale=200:-2,tile=9x1:padding=4",
+                "-frames:v", "1", os.path.join(out, "hook.png")], check=False)
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", final, "-vf", "fps=1,scale=180:-2,tile=8x5:padding=4",
+                "-frames:v", "1", os.path.join(out, "contact.png")], check=False)
 print("FINAL_OK")

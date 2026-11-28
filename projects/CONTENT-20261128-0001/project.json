@@ -1,0 +1,24 @@
+{
+  "id": "CONTENT-20261128-0001",
+  "title": "Script 1 - The Stopped Clock",
+  "duration_s": 30,
+  "voice": "am_michael",
+  "speed": 1.0,
+  "whisper_model": "small.en",
+  "lufs": -14,
+  "chunks": 40,
+  "shots": [
+    [0.0, "clock_open"], [0.6, "badge"], [2.0, "door"], [3.4, "lock"], [11, "entry"],
+    [14, "key_wide"], [18, "key_macro"], [21, "hero"], [25, "gunshot"], [28, "phone"],
+    [32, "plan_top"], [35, "plan_steps"], [39, "ots"], [44, "clock_wall"], [48, "clock_macro"],
+    [50, "notebook"], [55, "sightline"], [57, "face"], [59, "ghost"], [61, "clock_end"]
+  ],
+  "sfx": [
+    ["hit", "clock_open", 0.0], ["whoosh", "badge", -0.12], ["creak", "door", 0.0], ["hit", "door", 0.45],
+    ["whoosh", "lock", -0.1], ["whoosh", "entry", -0.1], ["whoosh", "key_wide", -0.1], ["chime", "key_macro", 0.05],
+    ["whoosh", "hero", -0.1], ["thud", "gunshot", 0.05], ["buzz", "phone", 0.1], ["whoosh", "plan_top", -0.12],
+    ["chime", "plan_top", 0.3], ["whoosh", "plan_steps", -0.1], ["whoosh", "ots", -0.1], ["whoosh", "clock_wall", -0.1],
+    ["chime", "clock_macro", 0.05], ["riser", "notebook", 0.0], ["hit", "sightline", 0.4], ["heart", "face", 0.0],
+    ["hit", "ghost", 0.0], ["whoosh", "clock_end", -0.1], ["hit", "clock_end", 0.05]
+  ]
+}

@@ -17,12 +17,18 @@ on:
         description: "Publish the final MP4 as a GitHub Release"
         type: boolean
         default: false
+      stage:
+        description: "all = full video; voice = narration + word timing + SFX only"
+        type: choice
+        options: [all, voice]
+        default: all
 
 permissions:
   contents: write
 
 jobs:
   plan:
+    if: inputs.stage != 'voice'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.p.outputs.matrix }}
@@ -60,6 +66,9 @@ jobs:
             --speed "$(jq -r '.speed // 1.0' $P/project.json)"
           python scripts/word_timing.py out/narration.wav out/words.json \
             --model "$(jq -r '.whisper_model // "small.en"' $P/project.json)"
+          if [ "$(jq -r '(.sfx // []) | length' $P/project.json)" != "0" ]; then
+            python scripts/sfx_synth.py "$P" out/words.json out/narration.wav out/sfx.wav
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: voice
@@ -69,6 +78,7 @@ jobs:
   blender:
     # One job downloads Blender once; the 20 render jobs restore it from cache.
     # (download.blender.org returned HTTP 403 when ~20 runners hit it at the same time.)
+    if: inputs.stage != 'voice'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -116,8 +126,10 @@ jobs:
           PROJECT: ${{ inputs.project }}
           PROFILE: ${{ inputs.profile }}
         run: |
-          "$BLENDER" -b -P scripts/render_chunk.py -- "$PROJECT" "$PROFILE" ${{ matrix.start }} ${{ matrix.end }} "$RUNNER_TEMP/frames" | tee render.log
-          grep -h 'CREDIT\|CHUNK_DONE' render.log || true
+          set -o pipefail
+          "$BLENDER" -b --python-exit-code 1 -P scripts/render_chunk.py -- "$PROJECT" "$PROFILE" ${{ matrix.start }} ${{ matrix.end }} "$RUNNER_TEMP/frames" > render.log 2>&1 || { tail -50 render.log; exit 1; }
+          grep -hE 'CREDIT|CHUNK_DONE|COMP|BUILD' render.log || true
+          test -f "$RUNNER_TEMP/frames/f_$(printf '%04d' ${{ matrix.end }}).png"
       - name: Encode chunk (near-lossless)
         env:
           FPS: ${{ needs.plan.outputs.fps }}
@@ -136,6 +148,7 @@ jobs:
 
   assemble:
     needs: [plan, voice, render]
+    if: inputs.stage != 'voice'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -162,6 +175,8 @@ jobs:
           path: |
             final/final.mp4
             final/qc.json
+            final/hook.png
+            final/contact.png
           retention-days: 14
       - name: Publish Release
         if: ${{ inputs.release }}
