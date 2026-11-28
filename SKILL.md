@@ -1,0 +1,208 @@
+---
+name: zack-d-films-blender
+description: >
+  End-to-end pipeline for Zack D Films-style 3D animated myth-busting shorts,
+  built 100% in Blender (no Higgsfield, no paid generators). Use whenever the
+  user asks for a "Zack D Films style short", "Zack-style video", a 3D animated
+  "what really happened" / hidden-mechanism vertical short, or "make me a Zack
+  short". Topic research → curiosity-loop script → timed shot plan → Blender
+  asset library (Poly Haven CC0 materials/HDRIs/models) → in-camera animation
+  with glowing green/red annotations → free local American voiceover (Kokoro)
+  → FFmpeg mix → 1080×1920 60 fps MP4 delivered as a GitHub Release.
+---
+
+# zack-d-films-blender
+
+Recreates the Zack D Films production line in one Claude chat, driving the
+user's live Blender over MCP. Five acts, in order: **SCRIPT → VISUALS →
+ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
+
+> Execute Phases 1→9 IN ORDER. Each phase ends in a GATE. The only stops for
+> the user are GATE 1 (topic pick) and GATE 3 (script lock).
+
+## Runtime contract (LOCKED)
+
+| Job | Tool | Never use |
+|---|---|---|
+| 3D scenes, characters, animation, render | **Blender 5.x via MCP** (`execute_blender_code`, `look`, `get_scene_info`) | Higgsfield, any cloud video model |
+| Materials, HDRIs, realistic props | **Poly Haven only** (CC0) — `search_assets`/`import_asset` with `source:"polyhaven"`, or direct download from `api.polyhaven.com` if the MCP library is switched off | Sketchfab, Poly Pizza, `generate_3d` (unless the user asks) |
+| Narration | **Kokoro-82M** (Apache-2.0, local, free) — American English, voice `am_michael`, calm-but-energetic documentary delivery | Paid TTS, cloned voices from third parties |
+| Word timing | **faster-whisper** (local) | — |
+| Assembly / mix / QC | **FFmpeg + FFprobe** (local) | — |
+| Storage / delivery | **GitHub** — public repo, one folder per project, final MP4 as a Release asset | Committing MP4s into git history |
+
+- **Format:** 1080×1920 (9:16), **60 fps**, MP4, H.264 + AAC. Verify with
+  FFprobe after render; never trust the requested settings alone.
+- **Engine:** EEVEE by default (this machine has no NVIDIA GPU). Read the
+  valid engine identifiers at runtime, assign inside `try/except TypeError`.
+  Cycles only for a final hero shot if time allows.
+- **Shader nodes by type, never by name** (names are localized):
+  `next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")`.
+  Colors go on node inputs, not `material.diffuse_color`.
+- **Characters never talk.** No lip-sync. They emote and gesture only
+  (pose + shape keys). The narrator is external.
+- **No on-screen words** in renders; annotations are shapes. No real brand /
+  studio / IP names or logos.
+- **Never expose tool names, phase names or internals in chat.** The user sees
+  creative substance and the two approval gates.
+- **Licensing:** log every Poly Haven asset id in
+  `projects/<ID>/CREDITS.md` (CC0, credit appreciated, not required).
+
+## Project layout (source of truth, committed at every gate)
+
+```
+projects/<CONTENT-YYYYMMDD-NNNN>/
+├── manifest.json      # style formula, asset ids, per-block status, voice, beat map, edit map
+├── script.md          # locked narration (GATE 3)
+├── scene_plan.md      # timed shot list per 10 s block (GATE 4)
+├── build/             # Blender Python: assets.py, block01.py … (rebuilds the scene from zero)
+├── edit_map.json      # punch-ins / shakes (if any post-side)
+├── CREDITS.md         # Poly Haven asset ids
+└── (gitignored) renders/, audio/, textures/, *.blend
+```
+The `.py` build scripts are committed; heavy binaries are not. A scene must be
+reproducible from `build/` + Poly Haven ids alone.
+
+## The house formula (what makes it "a Zack video")
+
+1. **Curiosity loop script** — opens a question, closes it in the last line
+   with a reframing kicker.
+2. **Perfect consistency** — every recurring person/object/place is built
+   ONCE as a Blender collection in the asset library and *instanced* in every
+   shot. Same mesh, same material, every time.
+3. **Signature 3D look** — glossy stylized-realistic: Poly Haven PBR
+   materials, warm low sun (Sun lamp ~4–5 strength, warm tint), cobalt sky
+   (Poly Haven clear-sky HDRI), soft AO, filmic/AgX view transform, slight
+   bloom.
+4. **Glowing annotations** — neon-green emissive outlines/arrows/rectangles
+   for "look here / how it works"; red dashed trajectories, red glowing
+   cracks and red impact bursts for danger/physics. Built as curve/mesh
+   objects with Emission shaders + compositor Glare (bloom).
+5. **One recognizable narrator voice** — locked Kokoro voice for the channel.
+6. **Zoom-ins and screen shakes** done **in-camera** (focal-length punch +
+   noise-modifier shake on the camera) — no post-upscale, so no pixelation.
+
+## PIPELINE
+
+### Phase 1 — RESEARCH
+Skip if the user named a topic. Otherwise 2–3 web searches for what is hot
+this week; for each anchor find a history/science story with (a) a myth
+everyone believes, (b) a documented "actually…" angle, (c) strong physical /
+visual potential. Present **3–5 options**, one line each:
+`**Topic** — why it's hot now + the hidden angle`. Wait.
+**GATE 1:** a picked topic.
+
+### Phase 2 — ANGLE
+One sentence: *"Everyone believes X — but [experts] now think Y, and the real
+mechanism is Z."* It must flip the familiar story. Every factual claim must
+be sourceable; note sources in `script.md`.
+**GATE 2:** an angle with a genuine, verifiable flip.
+
+### Phase 3 — SCRIPT (curiosity loop)
+- Default 28–32 s ≈ **75–85 words** (~2.7 words/s). Scale for other lengths.
+- 5 beats: **Myth → Twist → Mechanism A → Mechanism B → Kicker.**
+- Rewrite pass: cut hedges, concretize numbers, kill adjectives that don't
+  render, natural American English, short spoken sentences, one beat per line.
+Show it in chat and ask one approve/tweak question.
+**GATE 3:** approved script → commit `script.md`. Hands-off from here.
+
+### Phase 4 — SCENE PLAN
+Blocks of 10 s (N = ceil(duration/10)), **6–9 hard cuts per block**
+(~1.0–1.6 s per shot). Per shot:
+`[t0–t1] SIZE/ANGLE — subject + action — annotation — assets — camera move`.
+Rules: vary size + angle on every cut; ≥1 MACRO eye/detail shot; ≥1 gag beat
+(vanish-poof, deadpan reveal); green/red annotation grammar; every shot names
+its roster assets. Also write the **asset roster**: every character, object,
+environment in ≥2 shots, plus damage/wear states (intact / cracked /
+breached). Post the plan as a compact table, commit, proceed.
+**GATE 4:** every block has timed shots; every shot maps to roster assets.
+
+### Phase 5 — ASSET LIBRARY (the consistency backbone)
+1. **Look key** — one scene setup: HDRI + sun + color management + bloom +
+   ground material, rendered as one 9:16 still. Save its settings in
+   `manifest.json` as the locked style formula; every block reuses them.
+2. **Roster assets** — one collection per entry (`ASSET_<name>`):
+   - people → stylized characters built from primitives (big readable
+     shapes, expressive eyes, simple rig or pose bones), Poly Haven fabric /
+     skin-tone materials; full-body turnaround still for QC;
+   - props → Poly Haven model if a fitting one exists, else modeled, always
+     Poly Haven PBR materials; scale by `world_bounding_box`, sit on ground;
+   - environments → Poly Haven HDRI + textured ground/walls (`min_size_m ≥ 2`
+     so textures don't visibly tile); **empty plates, no characters**;
+   - damage states → separate collections derived from the base asset
+     (boolean cracks, displaced pieces), never a fresh remodel.
+3. `look` at each asset, fix drift, write ids to `CREDITS.md`, commit
+   `build/assets.py`.
+**GATE 5:** every roster entry exists as a collection. Never animate with a
+missing asset.
+
+### Phase 6 — ANIMATION (one Blender scene per block)
+For each block write `build/blockNN.py` that:
+- links/instances only the roster collections that block shows;
+- creates one camera per shot and binds them to **timeline markers**
+  (`marker.camera`) for hard cuts at the planned timecodes (60 fps);
+- keyframes character poses/emotes (no mouth sync), object physics beats,
+  annotation reveals (emission strength / curve bevel-factor build-on);
+- adds camera energy: whip-ins, crash zooms (focal-length keys), noise-
+  modifier shake on impact beats and block boundaries;
+- renders to a **PNG sequence** in `renders/blockNN/` with
+  `use_overwrite=False` + `use_placeholder=True` (crash-safe resume: a
+  restart skips finished frames).
+Preview first at 25–35 % resolution and `look` at key frames; full render
+only after the preview passes QC (style match vs look key, aspect, cut count).
+Record each block's status in `manifest.json`; commit the build script.
+**GATE 6:** all N blocks rendered, frame count = 600 per 10 s block, no gaps.
+
+### Phase 7 — VOICE (one continuous take)
+- Kokoro, `lang_code="a"` (American English), voice **`am_michael`**
+  (calm, confident, warm). Channel-locked once chosen; alternatives:
+  `am_fenrir` (more punch), `af_heart` (female, top-graded).
+- `python scripts/voice_kokoro.py projects/<ID>/script.md projects/<ID>/audio/narration.wav`
+  — one beat per line; the script inserts short natural pauses between beats.
+- Target length N×10 − 1.5 s. Adjust Kokoro `--speed` within 0.92–1.08 or
+  tighten a line and regenerate. **Never time-stretch audio.**
+- `python scripts/word_timing.py …/narration.wav …/audio/words.json`, then
+  derive the **beat map** (timestamp of every beat keyword) into the manifest.
+**GATE 7:** one narration ≤ N×10 s, words.json, beat map.
+
+### Phase 8 — EDIT
+1. Encode each block's PNG sequence → `blockNN.mp4` (60 fps, H.264).
+2. Concat blocks (re-encode, uniform 60 fps).
+3. Punch-ins/shakes are already in-camera; only add post punches if a beat
+   moved after voice timing (keep scale ≤ 1.06 to avoid softness).
+4. Lay narration from t=0; optional subtle CC0 SFX ducked under voice;
+   `loudnorm=I=-16:TP=-1.5`; trim to narration end + 0.4 s.
+   Output `final.tmp.mp4` → validate → rename `final.mp4`.
+5. **QC probe:** 1080×1920, 60 fps, H.264, AAC present, duration ≈ narration
+   + tail, no black/frozen frames (sample frames with `look` or FFmpeg
+   `blackdetect`/`freezedetect`).
+**GATE 8:** one validated `final.mp4`.
+
+### Phase 9 — DELIVER (GitHub)
+Commit all text artifacts, then
+`gh release create <CONTENT-ID> renders/final.mp4 --title "<title>" --notes-file projects/<ID>/script.md`
+and hand the user the Release URL. A local path is not a deliverable.
+
+### After delivery
+Offer (one line each, never run unasked): YouTube title/description/hashtags
+pass; a Cycles re-render of the hero shot; saving the style+voice as the
+channel profile.
+
+## RETRY LADDER (Blender failures)
+1. Python error → read the traceback, fix the build script, rerun that block
+   only (finished frames are skipped).
+2. Look drift → re-apply the locked style formula from the manifest.
+3. Render too slow → lower EEVEE samples, disable raytracing on that block,
+   simplify volumetrics; never drop below 1080×1920 / 60 fps for the final.
+4. Never drop a block, never leave a gap. After ~8 attempts on one block,
+   stop and surface it.
+
+## FINAL QC CHECKLIST
+- [ ] One 1080×1920, 60 fps, H.264/AAC MP4; narration synced; no dead air > 1 s.
+- [ ] Every recurring element identical across blocks (same collection).
+- [ ] Annotations: green = reveal, red = danger/physics; no on-screen words.
+- [ ] ≥1 macro detail shot; ≥1 gag beat; kicker closes the loop.
+- [ ] Zoom-ins on reveals; shakes on impacts/boundaries; no pixelated zooms.
+- [ ] All materials/HDRIs from Poly Haven, logged in CREDITS.md.
+- [ ] No brand/IP names; characters never lip-sync; no Higgsfield anywhere.
+- [ ] Everything committed; final MP4 attached to a GitHub Release.

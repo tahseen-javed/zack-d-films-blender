@@ -1,0 +1,23 @@
+# original upload (third-party Higgsfield version, not redistributed)
+Zack-d-fimls-skill.md
+__MACOSX/
+
+# heavy / regenerable artifacts
+renders/
+**/renders/
+**/audio/
+**/textures/
+*.blend
+*.blend1
+*.mp4
+*.wav
+*.png
+!docs/**/*.png
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# secrets
+.env
