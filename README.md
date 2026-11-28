@@ -12,13 +12,11 @@ The full pipeline is in [SKILL.md](SKILL.md).
 
 ## Setup
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-pip install -r requirements.txt
-```
+Nothing heavy runs on the author's laptop. Rendering, voice (Kokoro), word timing (Whisper) and FFmpeg all run on GitHub Actions (free for public repos). `requirements.txt` is installed on the runner, not locally.
 
-FFmpeg must be on `PATH`. Blender needs the MCP add-on running.
+Run the speed benchmark: Actions tab → **benchmark** → Run workflow.
+
+Videos are 20–35 s, 1080×1920, 60 fps.
 
 ## Layout
 

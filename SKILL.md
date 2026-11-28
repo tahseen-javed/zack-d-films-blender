@@ -31,11 +31,20 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
 | Assembly / mix / QC | **FFmpeg + FFprobe** (local) | — |
 | Storage / delivery | **GitHub** — public repo, one folder per project, final MP4 as a Release asset | Committing MP4s into git history |
 
-- **Format:** 1080×1920 (9:16), **60 fps**, MP4, H.264 + AAC. Verify with
-  FFprobe after render; never trust the requested settings alone.
-- **Engine:** EEVEE by default (this machine has no NVIDIA GPU). Read the
-  valid engine identifiers at runtime, assign inside `try/except TypeError`.
-  Cycles only for a final hero shot if time allows.
+- **Format:** 1080×1920 (9:16), **60 fps**, MP4, H.264 + AAC, **20–35 s**
+  (default 30 s). Verify with FFprobe after render; never trust the requested
+  settings alone.
+- **Zero local load / 0% C drive:** all heavy work (Blender render, Kokoro,
+  Whisper, FFmpeg) runs on **GitHub Actions** (free for public repos). Do not
+  pip-install the voice stack or render on the user's laptop; do not write
+  caches or renders to C:. The only local write is the final MP4 (below).
+- **Engine:** read valid engine identifiers at runtime, assign inside
+  `try/except TypeError`. Cloud runners have no GPU: use Cycles CPU (low
+  samples + denoise) or EEVEE under `xvfb-run`, whichever
+  `benchmark.yml` measured faster; record the measured sec/frame in the
+  manifest and use it for time estimates. Renders are split into frame
+  chunks in a job matrix and stitched in a final job.
+- **Time estimates are estimates** until measured by a real Actions run.
 - **Shader nodes by type, never by name** (names are localized):
   `next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")`.
   Colors go on node inputs, not `material.diffuse_color`.
@@ -99,7 +108,8 @@ be sourceable; note sources in `script.md`.
 **GATE 2:** an angle with a genuine, verifiable flip.
 
 ### Phase 3 — SCRIPT (curiosity loop)
-- Default 28–32 s ≈ **75–85 words** (~2.7 words/s). Scale for other lengths.
+- Length **20–35 s**, default 30 s ≈ **75–85 words** (~2.7 words/s). Scale by
+  the same rate; never exceed 35 s.
 - 5 beats: **Myth → Twist → Mechanism A → Mechanism B → Kicker.**
 - Rewrite pass: cut hedges, concretize numbers, kill adjectives that don't
   render, natural American English, short spoken sentences, one beat per line.
@@ -181,7 +191,10 @@ Record each block's status in `manifest.json`; commit the build script.
 ### Phase 9 — DELIVER (GitHub)
 Commit all text artifacts, then
 `gh release create <CONTENT-ID> renders/final.mp4 --title "<title>" --notes-file projects/<ID>/script.md`
-and hand the user the Release URL. A local path is not a deliverable.
+(from the Actions job), then download that one MP4 into
+`C:\Users\Hp Pro Book\Documents\Dush Fable 3D Blender videos\<CONTENT-ID>.mp4`
+(`gh release download`), check it with FFprobe, and hand the user both the
+Release URL and the local path.
 
 ### After delivery
 Offer (one line each, never run unasked): YouTube title/description/hashtags
