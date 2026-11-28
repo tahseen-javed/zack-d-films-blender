@@ -57,6 +57,15 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
   32 spp, every frame rendered at 60 fps; use only when the user asks. Shot
   timecodes are in seconds, so both profiles share the same plan. Frames per
   10 s block = `render_fps × 10`.
+- **Production engine:** Actions → **produce** (`project`, `profile`,
+  `release`) runs voice (Kokoro + Whisper), the ≤20-way parallel Cycles
+  render, FFmpeg join/interpolate/mix/loudnorm and a QC gate, then
+  optionally a GitHub Release. Verified end-to-end on `DEMO-0001`
+  (2026-11-28). A project is `projects/<ID>/{project.json, script.txt,
+  build.py}`; `build.py` defines `build(profile, fps)` that creates the
+  whole scene from scratch; use `scripts/polyhaven.py` for CC0 materials and
+  HDRIs. Not built yet: caption renderer, floor-plan/phone-UI/ghost kits,
+  characters (see the gaps list in the memory/README).
 - **Time estimates are estimates** until measured by a real Actions run.
 - **Shader nodes by type, never by name** (names are localized):
   `next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")`.
