@@ -35,6 +35,11 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
 - **Format:** 1080×1920 (9:16), **60 fps**, MP4, H.264 + AAC, **20–35 s**
   (default 30 s). Verify with FFprobe after render; never trust the requested
   settings alone.
+- **Before starting any task, state the estimated time first.** **Token
+  budget per video: 100k–200k Claude tokens, hard max 200k (floor ≈ 50k).**
+  State the planned budget up front, work lean (batch tool calls, filter
+  logs, view few frames), warn at ≈150k, stop and ask before exceeding 200k,
+  and report approximate usage when the video is done.
 - **100% Blender visuals (user requirement):** every pixel comes from a
   Blender render of scenes we build; assets are CC0 imports. No AI
   image/video generators, no other 3D/game engines, no `generate_3d`.
