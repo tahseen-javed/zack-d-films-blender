@@ -63,7 +63,7 @@ jobs:
           mkdir -p out
           python scripts/voice_kokoro.py "$P/script.txt" out/narration.wav \
             --voice "$(jq -r '.voice // "am_michael"' $P/project.json)" \
-            --speed "$(jq -r '.speed // 1.0' $P/project.json)"
+            --speed "$(jq -r '.speed // 1.0' $P/project.json)"             $([ "$(jq -r '.trim_silence // false' $P/project.json)" = "true" ] && echo --trim)
           python scripts/word_timing.py out/narration.wav out/words.json \
             --model "$(jq -r '.whisper_model // "small.en"' $P/project.json)"
           if [ "$(jq -r '(.sfx // []) | length' $P/project.json)" != "0" ]; then

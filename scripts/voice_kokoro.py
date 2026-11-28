@@ -30,6 +30,7 @@ def main() -> int:
     p.add_argument("--voice", default="am_michael")
     p.add_argument("--speed", type=float, default=1.0)
     p.add_argument("--pause", type=float, default=0.22, help="seconds of silence between beats")
+    p.add_argument("--trim", action="store_true", help="trim Kokoro's own lead/tail silence of every beat (no dead air)")
     a = p.parse_args()
 
     if not 0.92 <= a.speed <= 1.08:
@@ -45,11 +46,20 @@ def main() -> int:
     gap = np.zeros(int(a.pause * SAMPLE_RATE), dtype=np.float32)
     parts: list[np.ndarray] = []
     for i, beat in enumerate(beats):
+        seg: list[np.ndarray] = []
         for _, _, audio in pipe(beat, voice=a.voice, speed=a.speed):
             if audio is None:
                 continue
             arr = audio.cpu().numpy() if hasattr(audio, "cpu") else np.asarray(audio)
-            parts.append(arr.astype(np.float32))
+            seg.append(arr.astype(np.float32))
+        beat_audio = np.concatenate(seg) if seg else np.zeros(0, np.float32)
+        if a.trim and beat_audio.size:
+            loud = np.flatnonzero(np.abs(beat_audio) > 0.02 * np.abs(beat_audio).max())
+            pad = int(0.03 * SAMPLE_RATE)
+            s0 = 0 if i == 0 else max(0, loud[0] - pad)
+            s0 = max(0, loud[0] - int(0.005 * SAMPLE_RATE)) if i == 0 else s0
+            beat_audio = beat_audio[s0:min(beat_audio.size, loud[-1] + pad)]
+        parts.append(beat_audio)
         if i < len(beats) - 1:
             parts.append(gap)
 

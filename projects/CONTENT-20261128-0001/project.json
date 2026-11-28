@@ -4,6 +4,7 @@
   "duration_s": 30,
   "voice": "am_michael",
   "speed": 1.0,
+  "trim_silence": true,
   "whisper_model": "small.en",
   "lufs": -14,
   "chunks": 40,
