@@ -42,7 +42,9 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
   `try/except TypeError`. Cloud runners have no GPU. **Measured by
   `benchmark.yml` (4-vCPU runner, 1080×1920, trivial scene, one frame):
   Cycles CPU 32 spp + denoise = 61 s/frame; EEVEE under `xvfb-run` = 111
-  s/frame.** So default to **Cycles CPU, low samples + denoise**. A 30 s
+  s/frame; later sustained runs: 32 spp 59 s, 16 spp 40 s, 8 spp 25.5 s;
+  FFmpeg 30→60 fps interpolation ≈ 73 s per 300 output frames.** So default
+  to **Cycles CPU, low samples + denoise**. A 30 s
   60 fps short is 1800 frames ≈ 30 runner-hours, split into a job matrix of
   ≤20 chunks (≈1.5–2 h wall for simple scenes, more for rich ones) and
   stitched in a final job. Re-measure with the real scene on the first
