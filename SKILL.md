@@ -25,7 +25,8 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
 | Job | Tool | Never use |
 |---|---|---|
 | 3D scenes, characters, animation, render | **Blender 5.x via MCP** (`execute_blender_code`, `look`, `get_scene_info`) | Higgsfield, any cloud video model |
-| Materials, HDRIs, realistic props | **Poly Haven only** (CC0) — `search_assets`/`import_asset` with `source:"polyhaven"`, or direct download from `api.polyhaven.com` if the MCP library is switched off | Sketchfab, Poly Pizza, `generate_3d` (unless the user asks) |
+| Materials, HDRIs, realistic props | **Poly Haven only** (CC0) — `search_assets`/`import_asset` with `source:"polyhaven"`, or direct download from `api.polyhaven.com` if the MCP library is switched off | Sketchfab, `generate_3d` (unless the user asks) |
+| Characters / animals | **CC0 only** (user-approved 2026-11-28): MakeHuman exports (realistic humans), Quaternius, Kenney, Poly Pizza filtered to `CC0`. Check each asset's licence page and log its URL in `CREDITS.md` | Mixamo, any CC-BY, "free for personal use" |
 | Narration | **Kokoro-82M** (Apache-2.0, local, free) — American English, voice `am_michael`, calm-but-energetic documentary delivery | Paid TTS, cloned voices from third parties |
 | Word timing | **faster-whisper** (local) | — |
 | Assembly / mix / QC | **FFmpeg + FFprobe** (local) | — |
@@ -152,9 +153,11 @@ breached). Post the plan as a compact table, commit, proceed.
    ground material, rendered as one 9:16 still. Save its settings in
    `manifest.json` as the locked style formula; every block reuses them.
 2. **Roster assets** — one collection per entry (`ASSET_<name>`):
-   - people → stylized characters built from primitives (big readable
-     shapes, expressive eyes, simple rig or pose bones), Poly Haven fabric /
-     skin-tone materials; full-body turnaround still for QC;
+   - people / animals → **CC0 rigged models first** (MakeHuman export for
+     realistic humans; Quaternius or Kenney for stylized people and animals),
+     dressed/retextured with Poly Haven fabrics; build from primitives only
+     if no CC0 model fits. Never use a model whose licence you could not
+     confirm as CC0. Full-body turnaround still for QC;
    - props → Poly Haven model if a fitting one exists, else modeled, always
      Poly Haven PBR materials; scale by `world_bounding_box`, sit on ground;
    - environments → Poly Haven HDRI + textured ground/walls (`min_size_m ≥ 2`

@@ -67,5 +67,8 @@ never its story, characters, dialogue or shots. Every new video gets an original
   structure.
 - Weaker: photoreal humans and fur animals (the reference looks like a real-time
   engine with film-quality characters). Poly Haven has props, materials and HDRIs but
-  no characters. Our characters are stylized unless the user supplies character models.
+  no characters. The user approved **CC0 character models** (2026-11-28): MakeHuman
+  exports for realistic humans, Quaternius/Kenney for stylized people and animals.
+  Humans get closer to the reference; animals/fur stay stylized (no photoreal CC0 dog
+  verified). MPFB (MakeHuman's Blender add-on) on Blender 5.3 is untested.
 - Cost: hair/SSS faces raise render time well above the plain-scene benchmark.
