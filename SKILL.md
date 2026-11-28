@@ -39,11 +39,14 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
   pip-install the voice stack or render on the user's laptop; do not write
   caches or renders to C:. The only local write is the final MP4 (below).
 - **Engine:** read valid engine identifiers at runtime, assign inside
-  `try/except TypeError`. Cloud runners have no GPU: use Cycles CPU (low
-  samples + denoise) or EEVEE under `xvfb-run`, whichever
-  `benchmark.yml` measured faster; record the measured sec/frame in the
-  manifest and use it for time estimates. Renders are split into frame
-  chunks in a job matrix and stitched in a final job.
+  `try/except TypeError`. Cloud runners have no GPU. **Measured by
+  `benchmark.yml` (4-vCPU runner, 1080×1920, trivial scene, one frame):
+  Cycles CPU 32 spp + denoise = 61 s/frame; EEVEE under `xvfb-run` = 111
+  s/frame.** So default to **Cycles CPU, low samples + denoise**. A 30 s
+  60 fps short is 1800 frames ≈ 30 runner-hours, split into a job matrix of
+  ≤20 chunks (≈1.5–2 h wall for simple scenes, more for rich ones) and
+  stitched in a final job. Re-measure with the real scene on the first
+  chunk and update the estimate before promising a finish time.
 - **Time estimates are estimates** until measured by a real Actions run.
 - **Shader nodes by type, never by name** (names are localized):
   `next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")`.
