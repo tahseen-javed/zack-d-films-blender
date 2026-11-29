@@ -541,12 +541,13 @@ def build(profile, fps):
     va.location += Vector((VC.x, VC.y + 0.02, 0.5)) - pel + Vector((0, 0, 0))
     K.upd()
     K.hull_char(V["meshes"], M["hullR"], 0.012)
+    K.vis(M["hullR"], [(1, 1.0), (F(6.2) - 1, 1.0), (F(6.2), 0.0), (F(7.2) - 1, 0.0), (F(7.2), 1.0)])
     # key in the breast pocket (bone-parented to the chest)
     key = build_key(M)
     pb = va.pose.bones["spine_03"]
     Mw = va.matrix_world @ pb.matrix
     xa, ya, za = (Mw.col[i].xyz.normalized() for i in range(3))
-    pocket = Mw.translation + ya * 0.16 + za * 0.115 + xa * 0.085
+    pocket = Mw.translation + ya * 0.16 + za * 0.205 + xa * 0.085
     key.matrix_world = Matrix.Translation(pocket - ya * 0.018) @ Matrix((xa, ya, za)).transposed().to_4x4()
     slit = K.box(-0.035, 0.035, -0.003, 0.003, -0.004, 0.004, K.mat("pocketslit", (0.01, 0.01, 0.012), 0.8), bevel=0.0)
     slit.matrix_world = Matrix.Translation(pocket - ya * 0.012 + za * 0.004) @ Matrix((xa, ya, za)).transposed().to_4x4()
@@ -682,11 +683,11 @@ def build(profile, fps):
     for t, a in ((t0, 178), (t0 + 0.12, 178), (t0 + 0.38, 0)):
         flap.rotation_euler = (0, rad(-a), 0)
         flap.keyframe_insert("rotation_euler", index=1, frame=F(t))
-    key_cam(handt, [(t0, (0.16, -0.3, -0.36)), (t0 + 0.3, (0.05, -0.075, -0.38)), (t0 + 0.9, (0.055, -0.06, -0.37)),
-                    (1.7, (0.2, -0.32, -0.3)), (1.85, (0.12, -0.08, -0.42)), (2.1, (0.1, -0.05, -0.5)),
+    key_cam(handt, [(t0, (0.16, -0.3, -0.36)), (t0 + 0.3, (0.05, -0.045, -0.38)), (t0 + 0.85, (0.055, -0.035, -0.37)),
+                    (1.72, (0.2, -0.32, -0.3)), (1.85, (0.12, -0.08, -0.42)), (2.1, (0.1, -0.05, -0.5)),
                     (2.3, (0.28, -0.45, -0.25))])
-    key_cam(handaim, [(t0, (0.1, -0.18, -0.4)), (t0 + 0.3, (-0.03, 0.05, -0.4)), (t0 + 0.9, (-0.025, 0.06, -0.39)),
-                      (1.7, (0.2, -0.15, -0.34)), (1.85, (0.12, 0.08, -0.46)), (2.1, (0.1, 0.11, -0.54)), (2.3, (0.28, -0.3, -0.3))])
+    key_cam(handaim, [(t0, (0.1, -0.18, -0.4)), (t0 + 0.3, (-0.03, 0.05, -0.4)), (t0 + 0.85, (-0.025, 0.085, -0.39)),
+                      (1.72, (0.2, -0.15, -0.34)), (1.85, (0.12, 0.08, -0.46)), (2.1, (0.1, 0.11, -0.54)), (2.3, (0.28, -0.3, -0.3))])
     # wallet held in the gloved hand: place it facing the lens at mid-shot, then bone-parent to the hand
     sc.frame_set(F(t0 + 0.5))
     K.upd()
