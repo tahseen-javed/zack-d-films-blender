@@ -81,7 +81,8 @@ def setup_scene():
     if w.node_tree is None:
         w.use_nodes = True
     w.node_tree.nodes["Background"].inputs[0].default_value = (0.12, 0.42, 0.62, 1)  # reference cyan/sky backdrop
-    w.node_tree.nodes["Background"].inputs[1].default_value = 0.6
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.3
+    sc.view_settings.exposure = -0.4
     sc.world = w
     return sc
 
@@ -214,11 +215,23 @@ for name in WANT:
                                     useFacs=True, useFacsexpr=True)
     body_rig = next((o for o in bpy.data.objects if o.type == "ARMATURE" and o.name.startswith(name)), None)         or next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
     body_mesh = next((o for o in bpy.data.objects if o.type == "MESH" and o.parent == body_rig), None)
+    anatomy = [find(f"Anatomy/**/Genesis 9 {p}.duf") for p in ("Eyes", "Mouth", "Eyelashes", "Tear")] +         [find("Anatomy/**/G9 Eyebrows Card Style 01.duf")]
+    for part in [a for a in anatomy if a]:  # G9 eyes/mouth/lashes/tear/brows are separate figures
+        for o in bpy.context.view_layer.objects:
+            o.select_set(False)
+        body_rig.select_set(True)
+        bpy.context.view_layer.objects.active = body_rig
+        try:
+            ra = bpy.ops.daz.easy_import_daz(filepath=part, files=[{"name": os.path.basename(part)}], directory=os.path.dirname(part) + "/",
+                                             fitMeshes="MORPHED", useMergeRigs=True, useEliminateEmpties=True, useTransferFace=True)
+        except Exception as e:
+            ra = str(e)[:150]
+        print("ANAT", name, os.path.basename(part), ra, flush=True)
+    char_meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     mat = find(f"Characters/**/{name} G9 All MAT.duf")
     if mat and body_mesh:  # skin, eyes, lashes, brows textures (the figure preset carries shape only)
         for o in bpy.context.view_layer.objects:
-            o.select_set(False)
-        body_mesh.select_set(True)
+            o.select_set(o in char_meshes)
         bpy.context.view_layer.objects.active = body_mesh
         try:
             print("MAT", name, bpy.ops.daz.import_daz_materials(filepath=mat), flush=True)
@@ -267,9 +280,9 @@ for name in WANT:
     cam = bpy.data.objects.new("CAM", bpy.data.cameras.new("CAM"))
     sc.collection.objects.link(cam)
     sc.camera = cam
-    light("key", hp + Vector((-1.0, -1.3, 0.6)), 300, hp)
-    light("rim", hp + Vector((1.0, 1.0, 0.5)), 500, hp, (0.6, 0.85, 1.0))
-    light("fill", hp + Vector((1.3, -1.0, -0.2)), 80, hp)
+    light("key", hp + Vector((-1.0, -1.3, 0.6)), 110, hp)
+    light("rim", hp + Vector((1.0, 1.0, 0.5)), 220, hp, (0.6, 0.85, 1.0))
+    light("fill", hp + Vector((1.3, -1.0, -0.2)), 30, hp)
     cam.data.dof.use_dof = True
     cam.data.dof.aperture_fstop = 2.8
     shots = []
