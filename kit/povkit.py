@@ -765,6 +765,99 @@ def captions(main, W, D, clue, danger, emph, stopper, stop_t1, norm):
     return cap
 
 
+def captions_ref(main, W, D, hook, hook_yellow=(), hook_t1=3.0):
+    """REFERENCE_12 captions (CLAUDE.md 15.4) + 3-second hook text (15.14) in caption scene CAP (1 unit = 1000 px).
+    Captions: DejaVu Sans Bold ~64 px, white, 3 px black outline, hard 4-5 px shadow down-right, sentence case as
+    spoken, no punctuation, 1-3 words (<= 20 chars), instant switch on word timing, centred at 78% height.
+    Hook: ALL CAPS ~100 px, white + yellow keywords, thick outline + hard shadow, upper third, 0 -> hook_t1 s."""
+    p = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    fnt = bpy.data.fonts.load(p) if os.path.exists(p) else G["font"]
+    cap = bpy.data.scenes.new("CAP")
+    try:
+        cap.render.engine = "CYCLES"
+    except TypeError as e:
+        print("WARN", e)
+    cap.cycles.samples, cap.cycles.use_denoising, cap.cycles.device = 16, False, "CPU"
+    cap.render.film_transparent = True
+    cap.render.resolution_x, cap.render.resolution_y = 1080, 1920
+    cap.frame_start, cap.frame_end, cap.render.fps = main.frame_start, main.frame_end, main.render.fps
+    cap.world = bpy.data.worlds.new("capw")
+    cd = bpy.data.cameras.new("capcam")
+    cd.type, cd.ortho_scale = "ORTHO", 1.92
+    cc = bpy.data.objects.new("capcam", cd)
+    cap.collection.objects.link(cc)
+    cc.location = (0, 0, 5)
+    cap.camera = cc
+    white, yellow = emis("capW2", (1, 1, 1), 6.0), emis("capY2", (1, 0.84, 0.1), 5.0)
+    black = emis("capK2", (0, 0, 0), 0.0)
+    shadow = fx("capS2", (0, 0, 0), 0.0, "flat", alpha=0.85)
+
+    def txt(body, size, m, loc, parent):
+        cu = bpy.data.curves.new("t", "FONT")
+        cu.body, cu.font, cu.size, cu.align_x, cu.align_y = body, fnt, size, "CENTER", "CENTER"
+        cu.materials.append(m)
+        o = bpy.data.objects.new("t", cu)
+        cap.collection.objects.link(o)
+        o.location, o.parent = loc, parent
+        return o
+
+    def group(name, y, body, size, stroke, shadow_off, mats=None, fmt=None):
+        g = bpy.data.objects.new(name, None)
+        cap.collection.objects.link(g)
+        g.location = (0, y, 0)
+        sh = txt(body, size, shadow, (shadow_off, -shadow_off, -0.004), g)
+        sh.data.offset = stroke
+        ol = txt(body, size, black, (0, 0, -0.002), g)
+        ol.data.offset = stroke
+        t = txt(body, size, (mats or [white])[0], (0, 0, 0), g)
+        for m in (mats or [])[1:]:
+            t.data.materials.append(m)
+        if fmt:
+            for i, mi in enumerate(fmt):
+                t.data.body_format[i].material_index = mi
+        return g
+
+    chunks, cur = [], []
+    for i, w in enumerate(W):
+        cur.append(w)
+        nxt = W[i + 1] if i + 1 < len(W) else None
+        ln = len(" ".join(x["w"] for x in cur))
+        if w["w"][-1] in ".?!,:;" or len(cur) >= 3 or (nxt and ln + 1 + len(nxt["w"]) > 20):
+            chunks.append(cur)
+            cur = []
+    if cur:
+        chunks.append(cur)
+    for k, ch in enumerate(chunks):
+        body = " ".join(x["w"].strip(".,!?;:\"") for x in ch)
+        t0 = 0.0 if k == 0 else ch[0]["t0"]
+        t1 = chunks[k + 1][0]["t0"] if k + 1 < len(chunks) else D
+        if t1 - ch[-1]["t1"] > 0.6:
+            t1 = ch[-1]["t1"] + 0.3
+        g = group(f"cap{k:02d}", (0.5 - 0.78) * 1.92, body, 0.074, 0.003, 0.0045)
+        f0, f1 = F(t0), F(t1)
+        keys = ([(1, 0.0), (f0 - 1, 0.0)] if f0 > 1 else []) + [(f0, 1.0), (f1 - 1, 1.0), (f1, 0.0)]
+        kscale(g, keys)
+        for fc in fcurves(g):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "CONSTANT"
+    if hook:
+        lines = hook.split("\n")
+        body = "\n".join(lines)
+        fmt = []
+        for li, line in enumerate(lines):
+            words = line.split(" ")
+            for j, w in enumerate(words):
+                fmt += [1 if w.strip(".,!?") in hook_yellow else 0] * len(w) + ([0] if j < len(words) - 1 else [])
+            if li < len(lines) - 1:
+                fmt += [0]
+        hg = group("hook", (0.5 - 0.19) * 1.92, body, 0.1, 0.009, 0.007, [white, yellow], fmt)
+        for c in hg.children:
+            c.data.space_line = 0.92
+        f1 = F(hook_t1)
+        kscale(hg, [(1, 1.0), (f1 - 3, 1.0), (f1 - 1, 1.12), (f1, 0.0)])
+    return cap
+
+
 def _setp(node, names, value):
     for nm in names:
         if hasattr(node, nm):
