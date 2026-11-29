@@ -8,6 +8,7 @@ holds Daz geometry and must be encrypted before upload (see .github/workflows/da
 import glob
 import json
 import math
+import re
 import os
 import sys
 import time
@@ -140,9 +141,50 @@ def sibling_maps(paths):
     return found
 
 
+DUF_MAPS = {}  # surface name -> {kind: texture} read straight from material presets (PBRSkin shader missing on Linux)
+
+
+def duf_maps(paths):
+    import urllib.parse
+    out = {}
+    for path in paths:
+        try:
+            mats = daz_fit.load(path).get("scene", {}).get("materials", [])
+        except Exception as e:
+            print("DUFMAPFAIL", os.path.basename(path), str(e)[:120], flush=True)
+            continue
+        for m in mats:
+            found = {}
+            img = ((m.get("diffuse") or {}).get("channel") or {}).get("image_file")
+            if img:
+                found["base"] = img
+            for ex in m.get("extra", []) or []:
+                for ch in ex.get("channels", []) or []:
+                    c = ch.get("channel", ch)
+                    cid, img = (c.get("id", "") + " " + c.get("label", "")).lower(), c.get("image_file")
+                    if not img:
+                        continue
+                    kind = ("alpha" if "opacity" in cid or "cutout" in cid else "normal" if "normal" in cid else
+                            "rough" if "rough" in cid else "base" if any(k in cid for k in ("base color", "diffuse", "albedo")) else None)
+                    if kind:
+                        found.setdefault(kind, img)
+            found = {k: CONTENT + urllib.parse.unquote(v) for k, v in found.items()}
+            found = {k: v for k, v in found.items() if os.path.exists(v)}
+            if "base" in found:
+                for k, v in sibling_maps([found["base"]]).items():
+                    found.setdefault(k, v)
+            for g in m.get("groups", []) or []:
+                if found:
+                    out[g.lower()] = found
+    print("DUFMAPS", {k: {kk: os.path.basename(vv) for kk, vv in v.items()} for k, v in out.items()}, flush=True)
+    return out
+
+
 def fix_materials():
     """Rebuild every Daz material as a clean Principled BSDF (robust on Linux without Daz built-in shaders)."""
     done = 0
+    skinmats = {sl.material.name for o in bpy.data.objects if o.type == "MESH"
+                and not any(k in o.name.lower() for k in ("hair", "pixie", "shirt", "shorts")) for sl in o.material_slots if sl.material}
     for m in bpy.data.materials:
         if not m.node_tree:
             continue
@@ -177,6 +219,10 @@ def fix_materials():
                     and bpy.path.abspath(n.image.filepath) not in maps.values()]
             if rest:
                 maps["base"] = rest[0]
+        key = re.sub(r"-\d+$", "", m.name).lower()
+        if m.name in skinmats and key in DUF_MAPS:  # preset textures the importer could not attach
+            for k, v in DUF_MAPS[key].items():
+                maps.setdefault(k, v)
         if not maps:  # G9 eyes/lashes/brows: Daz shader lost their maps; use the shipped Genesis 9 textures
             if low.startswith("eye left") or low.startswith("eye right") or "iris" in low or "sclera" in low:
                 maps = {"base": EYE_TEX[0], "normal": EYE_TEX[1]}
@@ -300,6 +346,7 @@ for name in WANT:
         bpy.context.view_layer.objects.active = body_mesh
         try:
             print("MAT", name, os.path.basename(mat), bpy.ops.daz.import_daz_materials(filepath=mat), flush=True)
+            DUF_MAPS.update(duf_maps([mat]))
         except Exception as e:
             print("MATFAIL", name, str(e)[:200], flush=True)
     for wear in [hair, shirt, shorts]:  # wearables one by one onto the selected figure
@@ -324,16 +371,18 @@ for name in WANT:
     daz_fit.rebind(body_rig)
     fix_materials()
     hc = HAIR.get(name, ((0.05, 0.035, 0.025), 0.8))
-    for o in list(bpy.data.objects):
+    strands = False
+    for o in sorted(bpy.data.objects, key=lambda o: "cap" in o.name.lower()):  # strand meshes first, caps last
         low = o.name.lower()
         if o.type != "MESH" or not any(k in low for k in ("hair", "pixie")):
             continue
         st = daz_fit.strands_to_hair(o, body_rig, hc[1]) if not len(o.data.polygons) else None
         if st:
             print("STRANDS", name, o.name, st, flush=True)
+            strands = True
             continue
         daz_fit.hair_tint(o, hc[0])
-        if male and "cap" in low:
+        if male and "cap" in low and not strands:  # only when no strand hair came through
             daz_fit.short_hair_gn(o, hc[1])
             print("SHORTHAIR", name, o.name, flush=True)
     print("FIT", name, fit, flush=True)

@@ -419,7 +419,9 @@ def short_hair_gn(ob, melanin, density=90000.0, length=0.011):
     inst = N.new("GeometryNodeInstanceOnPoints")
     rnd = N.new("FunctionNodeRandomValue")
     rnd.data_type = "FLOAT"
-    rnd.inputs[2].default_value, rnd.inputs[3].default_value = 0.6, 1.25
+    fl = [i for i in rnd.inputs if i.type == "VALUE" and i.name in ("Min", "Max")]
+    if len(fl) >= 2:
+        fl[0].default_value, fl[1].default_value = 0.6, 1.25
     real = N.new("GeometryNodeRealizeInstances")
     rad = N.new("GeometryNodeSetCurveRadius")
     rad.inputs["Radius"].default_value = 0.00018
@@ -440,7 +442,7 @@ def short_hair_gn(ob, melanin, density=90000.0, length=0.011):
     L.new(dist.outputs["Points"], inst.inputs["Points"])
     L.new(dist.outputs["Rotation"], inst.inputs["Rotation"])
     L.new(line.outputs[0], inst.inputs["Instance"])
-    L.new(rnd.outputs[0], inst.inputs["Scale"])
+    L.new(next(o for o in rnd.outputs if o.type == "VALUE"), inst.inputs["Scale"])
     L.new(inst.outputs[0], real.inputs[0])
     L.new(real.outputs[0], rad.inputs["Curve"])
     L.new(rad.outputs[0], setm.inputs["Geometry"])
