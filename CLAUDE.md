@@ -243,3 +243,18 @@ The user wants videos "exact same" as the 12 reference shorts in `public/Zack D 
 15.10 AUDIO: constant ambient underscore bed 6-11 dB under the voice, never silent, with a weak beat; never cut to a beat. About one SFX per second synced to actions, mostly whooshes on every camera move, plus pour, click, impact and buzz. SFX fill the tail after the last word.
 15.11 NEW QC GATES (run REFERENCE_12 metrics on every final; script: ref_c in zack_out): hard cuts per minute 20 or fewer; median take at least 2 s; static frames 10% or fewer; median pan at least 45 %W/s; motion score at least 14; WPM 150-195; max word gap 1.0 s or less; caption spec matches 15.4; no top text.
 15.12 LICENSED ASSETS (user approved 2026-11-29): Daz Genesis 9 characters and content (Standard EULA: commercial 2D renders and videos OK; the 3D files may never be shared), Mixamo animations, and the user's own phone mocap (MediaPipe via FreeMoCap/BlendArMocap). This replaces CC0-only for characters and motion. Daz and Mixamo files live ONLY in the private repo tahseen-javed/dush-fable-assets (read through the ASSETS_DEPLOY_KEY secret). Any workflow artifact or release that contains them (built .blend, characters.blend) must be 7z AES-encrypted with the ASSET_PASS secret and kept for at most 1 day. Never commit them to this public repo. Final MP4s and PNG frames are fine to publish. Never use Daz content with AI engines (EULA).
+15.13 DAZ ASSET WORKFLOW (permanent):
+(a) Where things live. All Daz content lives in the PRIVATE repo tahseen-javed/dush-fable-assets:
+   - `Content/` is the unpacked DIM library: Genesis 9 Starter Essentials (6 characters: Amala, Fabrice, Kat, Laura, Matt, Ty) plus free items (EG Kin character, Kin Hair, dForce Angie Jeans Outfit, Kin Poses, Be Seated poses).
+   - `archives/<zip>/` holds original zips split into 95 MB parts, with a SHA256 file: Genesis 8 F/M Starter Essentials, Pavilion Walkway, Blender_West_Park, Blender_Secret_Garden, Blender_Secret_Underground. Rebuild a zip with `cat part* > x.zip` and check the SHA256.
+   - Local working clone: `E:\Moved_from_C\Downloads\zack_out\DazLib` (sparse; archives are not checked out).
+(b) Adding new free items:
+   - The user is logged in to daz3d.com in Chrome (account email kept private).
+   - Add $0 items to the cart and place the order only when the total shows $0.00. The saved billing address is the user's.
+   - Download via the Product Library links.
+   - Unzip the IM*.zip `Content/` into DazLib, or split big non-DIM zips into `archives/`.
+   - Commit and push. Make sure local HEAD equals remote HEAD before deleting any zip from Downloads.
+   - Never push to the public repo.
+(c) Runners: dazkit.yml / produce read the repo with the ASSETS_DEPLOY_KEY secret. Diffeomorphic import_daz 5.3.0 (GPL) is downloaded from GitHub at run time. Import with fitMeshes="MORPHED" (no Daz Studio needed). On Linux, link `data/DAZ 3D` to `data/Daz 3D` because some products use the other case.
+(d) Expressions: Genesis 9 FACS (285 controls on the rig, `facs_*`). Recipes are in kit/daz_chars.py (creepy_grin, pain_wince, shock, suspicious).
+(e) Never use Daz content with AI tools. Final MP4 and PNG files are fine to publish. Any .blend that contains Daz content must be encrypted (15.12).
