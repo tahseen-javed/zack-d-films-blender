@@ -147,13 +147,19 @@ def fix_materials():
             path = bpy.path.abspath(n.image.filepath)
             fn = os.path.basename(path).lower()
             socks = " ".join(l.to_socket.name.lower() for o in n.outputs for l in o.links)
-            kind = ("alpha" if any(k in socks for k in ("alpha", "opacity", "cutout")) or fn.split(".")[0].endswith("t")
+            stem_cs = os.path.splitext(os.path.basename(path))[0]
+            kind = ("alpha" if any(k in socks for k in ("alpha", "opacity", "cutout")) or stem_cs.endswith("T") or stem_cs.endswith("_O")
                     or "trans" in fn or "opacity" in fn else
                     "normal" if "normal" in socks or fn.startswith("no_") or "normal" in fn or "_nm" in fn else
                     "rough" if "rough" in socks or "_r_" in fn else
                     "base" if any(k in socks for k in ("color", "diffuse", "base")) or not socks else None)
             if kind and kind not in maps and "_sss" not in fn and "slw" not in fn:
                 maps[kind] = path
+        if ("hair" in low or "cap" in low) and "base" not in maps:
+            rest = [bpy.path.abspath(n.image.filepath) for n in nodes if n.type == "TEX_IMAGE" and n.image
+                    and bpy.path.abspath(n.image.filepath) not in maps.values()]
+            if rest:
+                maps["base"] = rest[0]
         if not maps:  # G9 eyes/lashes/brows: Daz shader lost their maps; use the shipped Genesis 9 textures
             if low.startswith("eye left") or low.startswith("eye right") or "iris" in low or "sclera" in low:
                 maps = {"base": EYE_TEX[0], "normal": EYE_TEX[1]}
@@ -185,8 +191,19 @@ def fix_materials():
                 t.image.colorspace_settings.name = "Non-Color"
             return t
         b = img("base")
-        if b:
+        if b and "eyebrow" in low:  # brow albedo is a light variation map: tint it dark brown
+            mul = nodes.new("ShaderNodeMix")
+            mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+            mul.inputs["Factor"].default_value = 1.0
+            mul.inputs[7].default_value = (0.09, 0.055, 0.035, 1)
+            links.new(b.outputs["Color"], mul.inputs[6])
+            links.new(mul.outputs[2], bs.inputs["Base Color"])
+        elif b:
             links.new(b.outputs["Color"], bs.inputs["Base Color"])
+        elif "hair" in low or "cap" in low:
+            bs.inputs["Base Color"].default_value = (0.06, 0.035, 0.02, 1)
+        if "teeth" in low:
+            bs.inputs["Base Color"].default_value = (0.75, 0.7, 0.62, 1)
         r = img("rough", True)
         if r:
             links.new(r.outputs["Color"], bs.inputs["Roughness"])
