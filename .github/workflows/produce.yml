@@ -66,8 +66,8 @@ jobs:
             cp "$P/narration.wav" out/narration.wav && cp "$P/words.json" out/words.json
           else
           python scripts/voice_kokoro.py "$P/script.txt" out/narration.wav \
-            --voice "$(jq -r '.voice // "am_michael"' $P/project.json)" \
-            --speed "$(jq -r '.speed // 1.0' $P/project.json)"             $([ "$(jq -r '.trim_silence // false' $P/project.json)" = "true" ] && echo --trim)
+            --voice "$(jq -r '.voice // "am_fenrir"' $P/project.json)" \
+            --speed "$(jq -r '.speed // 0.94' $P/project.json)"             $([ "$(jq -r '.trim_silence // false' $P/project.json)" = "true" ] && echo --trim)
           python scripts/word_timing.py out/narration.wav out/words.json \
             --model "$(jq -r '.whisper_model // "small.en"' $P/project.json)"
           fi

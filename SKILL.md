@@ -27,7 +27,7 @@ ANIMATION → VOICE → EDIT.** Every project lives in this GitHub repo.
 | 3D scenes, characters, animation, render | **Blender 5.x via MCP** (`execute_blender_code`, `look`, `get_scene_info`) | Higgsfield, any cloud video model |
 | Materials, HDRIs, realistic props | **Poly Haven only** (CC0) — `search_assets`/`import_asset` with `source:"polyhaven"`, or direct download from `api.polyhaven.com` if the MCP library is switched off | Sketchfab, `generate_3d` (unless the user asks) |
 | Characters / animals | **CC0 only** (user-approved 2026-11-28): MakeHuman exports (realistic humans), Quaternius, Kenney, Poly Pizza filtered to `CC0`. Check each asset's licence page and log its URL in `CREDITS.md` | Mixamo, any CC-BY, "free for personal use" |
-| Narration | **Kokoro-82M** (Apache-2.0, local, free) — American English, voice `am_michael`, calm-but-energetic documentary delivery | Paid TTS, cloned voices from third parties |
+| Narration | **Kokoro-82M** (Apache-2.0, local, free) — American English, voice `am_fenrir` (speed 0.94), energetic storyteller delivery matched to the 12 reference shorts | Paid TTS, cloned voices from third parties |
 | Word timing | **faster-whisper** (local) | — |
 | Assembly / mix / QC | **FFmpeg + FFprobe** (local) | — |
 | Storage / delivery | **GitHub** — public repo, one folder per project, final MP4 as a Release asset | Committing MP4s into git history |

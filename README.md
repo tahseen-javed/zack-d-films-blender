@@ -4,7 +4,7 @@ Zack D Films-style 3D animated myth-busting shorts, made entirely with free tool
 
 - **Blender 5.x** for scenes, characters, animation and rendering (driven by Claude over MCP)
 - **Poly Haven** (CC0) for every material, HDRI and realistic prop
-- **Kokoro-82M** for a local American-English voiceover (`am_michael`)
+- **Kokoro-82M** for a local American-English voiceover (`am_fenrir`)
 - **faster-whisper** for word timing, **FFmpeg** for the final mix
 - Output: 1080×1920, 60 fps, H.264/AAC MP4, published as a GitHub Release
 

@@ -1,7 +1,7 @@
 """Generate one continuous narration take with Kokoro-82M (Apache-2.0, local, free).
 
 Usage:
-    python scripts/voice_kokoro.py script.md narration.wav [--voice am_michael] [--speed 1.0]
+    python scripts/voice_kokoro.py script.md narration.wav [--voice am_fenrir] [--speed 0.94]
 
 The script file holds one beat per line. Lines starting with '#' and blank
 lines are ignored. A short natural pause is inserted between beats.
@@ -27,7 +27,7 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("script")
     p.add_argument("out")
-    p.add_argument("--voice", default="am_michael")
+    p.add_argument("--voice", default="am_fenrir")  # closest Kokoro voice to the 12 reference shorts (voicetest, 2026-11-29)
     p.add_argument("--speed", type=float, default=1.0)
     p.add_argument("--pause", type=float, default=0.22, help="seconds of silence between beats")
     p.add_argument("--trim", action="store_true", help="trim Kokoro's own lead/tail silence of every beat (no dead air)")

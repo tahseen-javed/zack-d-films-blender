@@ -151,3 +151,59 @@ These are all built in-world as 3D with emission and bloom:
 | Annotations | `kit/povkit.py` hull/glow, plus new: dashed path arrows, rotation arc with number, ripple rings, thought bubble, X-ray cutaway shader, rewind icon, paper tags. |
 | Captions | Blender text in the CAP scene: DejaVu Sans Bold 64 px, white, 3 px outline, hard 4-5 px shadow, sentence case, 1-3 words, 78% height. |
 | Audio | Kokoro, then words from faster-whisper, a CC0 music bed at -8 dB under the voice, SFX on every action, loudnorm -14. |
+
+## 12. Hook (0-4 s) and ending, all 12 checked (frames at 0.0/0.5/1.0/2.0/3.5 s and the last frame)
+- **Frame 0.0**: the hero prop is already in action in the hands or with the character: milk pouring, cash in a hand, a knife in a bagel, a body halfway through a window, a pistol firing, a selfie phone, a needle in a glue bottle, a badge wallet, the steering wheel at speed, a hand on a hot wall, a turkey shoved into a belly. There is no establishing shot and no title.
+- **0.5-2.0 s**: a macro or extreme close-up of that prop, or a push onto the character's reaction.
+- **By ~3.5 s**: a new location or angle has been reached through a move (a fly-through, a pull-back, or a top-down plan).
+- **Caption**: appears with the first word (≤0.1 s).
+- **Endings come in 3 kinds**:
+  - (a) **Payoff reveal**: the finished result presented by a happy character, or a glowing lamp (how-to).
+  - (b) **Loop to the opening frame**: V02 money in a hand, V11 hand on the wall. The last frame equals the first.
+  - (c) **Comedic or ironic tag shot**: V12 kid with a turkey leg, V09 police with the dog.
+  - V10 cuts to black. V06 ends on a flatline, which we never do (no tragedy).
+
+## 13. Extra measurements (part D: color, caption sync, transitions, DOF, music, SFX, timbre)
+| # | Brightness | Saturation | Top hues | Sharp area | Captions/s | Caption offset median / p90 abs (s) | Music bpm (beat str.) | Voice centroid Hz | First-vs-last frame diff |
+|---|---|---|---|---|---|---|---|---|---|
+| V01 | 0.667 | 0.387 | red, cyan, sky | 0.31 | 1.16 | 0.017 / 0.26 | 74 (0.04) | 3636 | 52.5 |
+| V02 | 0.416 | 0.58 | sky, cyan, red | 0.53 | 1.08 | -0.095 / 0.173 | 130 (0.04) | 3331 | 27.7 |
+| V03 | 0.574 | 0.298 | cyan, red, sky | 0.25 | 0.93 | -0.108 / 0.225 | 111 (0.03) | 3942 | 52.9 |
+| V04 | 0.473 | 0.454 | red, cyan, violet | 0.57 | 1.24 | 0.036 / 0.226 | 103 (0.03) | 3344 | 88.1 |
+| V05 | 0.327 | 0.448 | sky, cyan, red | 0.35 | 1.02 | 0.005 / 0.217 | 128 (0.05) | 2575 | 73.3 |
+| V06 | 0.606 | 0.255 | cyan, orange, red | 0.28 | 1.1 | 0.016 / 0.165 | 122 (0.07) | 3296 | 73.5 |
+| V07 | 0.536 | 0.45 | red, cyan, sky | 0.38 | 1.14 | 0.024 / 0.189 | 92 (0.05) | 3397 | 67.8 |
+| V08 | 0.69 | 0.626 | cyan, pink, sky | 0.47 | 1.19 | 0.019 / 0.191 | 78 (0.07) | 2788 | 86.6 |
+| V09 | 0.572 | 0.5 | sky, blue, cyan | 0.4 | 1.03 | -0.004 / 0.188 | 115 (0.04) | 3143 | 70.0 |
+| V10 | 0.411 | 0.276 | cyan, red, orange | 0.34 | 0.98 | -0.087 / 0.241 | 128 (0.03) | 3824 | 102.5 |
+| V11 | 0.431 | 0.453 | red, cyan, orange | 0.51 | 1.1 | -0.036 / 0.221 | 120 (0.04) | 3274 | 5.1 |
+| V12 | 0.322 | 0.459 | sky, red, cyan | 0.28 | 1.07 | 0.01 / 0.234 | 136 (0.03) | 3435 | 82.7 |
+
+**Medians:** brightness 0.504, saturation 0.452, sharp area 0.365 (so ~64% of the frame is out of focus = shallow DOF), captions 1.09/s, caption offset 0.007 s (p90 0.219 s), voice centroid 3337.5 Hz.
+
+**Words per caption (all 12):** 0: 3%, 1: 16%, 2: 32%, 3: 34%, 4: 11%, 5: 4%, 6: 0%
+
+**Hard-cut transition types (all 12):** whip/motion cut 99, straight cut 10, match cut (similar colors) 6, hard contrast cut 6
+
+**SFX onset types (all 12):** whoosh/air 314, impact/thud 0, click/tick 11, other 34
+
+**What these numbers mean for our builds:**
+- **Color**: mid-bright frames (V ≈ 0.50) and rich saturation (≈ 0.45). The palette is almost always **cyan/sky plus red/orange**, a complementary pair, in 11 of the 12.
+- **DOF**: about 64% of every frame is out of focus. Use shallow depth of field always (f/1.4-2.8 equivalent), and keep only the subject sharp.
+- **Captions**: about 1.1 changes per second, appearing exactly on the word (median offset 0.00 s, 90% within 0.22 s). 2-3 words in 66% of captions, 1 word in 16%, 4-5 words in 15%.
+- **Transitions**: 82% of hard cuts are hidden inside a whip or motion. Only 8% are plain straight cuts. 5% are colour-match cuts and 5% are hard contrast cuts.
+- **Music**: a weak beat everywhere (beat strength 0.03-0.07). The bed is an ambient underscore, not beat-driven music. Never cut to a beat.
+- **SFX**: dominated by whooshes and air on camera moves (314 detected). Impacts sit under the voice. A whoosh goes on every move.
+- **Voice timbre**: bright, close and dry (spectral centroid ~3.3 kHz). No room reverb.
+- **Loop**: V11 is a true loop (diff 5); V02 is a near loop (28). Others end on a payoff or tag shot.
+
+## 14. Voice chosen (voicetest run 46270021427, same test lines, same measurement)
+| Voice | WPM | F0 p10/p50/p90 Hz | Range (semitones) |
+|---|---|---|---|
+| Reference median | 170 | 114/170/265 | 14.6 |
+| **am_fenrir 1.0 (chosen, used at speed 0.94)** | 203 | 109/145/214 | **11.7** |
+| am_puck 1.0 | 214 | 96/122/187 | 11.6 |
+| am_michael 1.0 (old) | 185 | 100/126/159 | 8.1 |
+| am_liam / eric / echo / adam / onyx | 214-237 | lower or flatter | 4.8-9.4 |
+
+am_fenrir is the closest Kokoro voice. It is now the permanent channel voice for every video; samples are in `zack_out/voicetest/`. Speed 0.94 brings it to about 170-190 WPM.
