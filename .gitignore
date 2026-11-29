@@ -21,3 +21,6 @@ __pycache__/
 
 # secrets
 .env
+
+# locked, user-approved narration takes are kept in git (reused exactly by produce.yml)
+!projects/*/narration.wav
