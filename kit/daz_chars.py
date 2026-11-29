@@ -27,6 +27,7 @@ from import_daz.settings import GS  # noqa: E402
 GS.contentDirs = [CONTENT]
 GS.mdlDirs, GS.cloudDirs = [], []
 GS.silentMode = True
+GS.caseSensitivePaths = False
 GS.verbosity = 1
 GS.setRootPaths()
 G9 = CONTENT + "/People/Genesis 9/"
@@ -147,6 +148,12 @@ for name in WANT:
             print("MERGEFAIL", name, str(e)[:200], flush=True)
     if preset and "All MAT" in preset:  # skin/eyes material preset for characters without a full preset
         bpy.ops.daz.import_daz_materials(filepath=preset)
+    imgs = [(im.name, im.filepath, os.path.exists(bpy.path.abspath(im.filepath)), tuple(im.size)) for im in bpy.data.images]
+    print("IMAGES", name, len(imgs), "missing", sum(1 for i in imgs if not i[2]), imgs[:6], flush=True)
+    if body_mesh:
+        for m in body_mesh.data.materials[:4]:
+            tex = [n.image.name for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image] if m and m.node_tree else []
+            print("MATNODES", name, m.name if m else None, len(m.node_tree.nodes) if m and m.node_tree else 0, tex[:4], flush=True)
     objs = {o.name: o.type for o in bpy.data.objects}
     print("OBJS", name, objs, flush=True)
     rig = next((o for o in bpy.data.objects if o.type == "ARMATURE" and o.name.startswith(name)), None)         or next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
