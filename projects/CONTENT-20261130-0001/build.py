@@ -157,17 +157,17 @@ def sky_world(sc):
     sep = N.new("ShaderNodeSeparateXYZ")
     Lk.new(tc.outputs["Generated"], sep.inputs[0])
     ramp = N.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.45, (0.78, 0.93, 1.0, 1)
-    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.85, (0.12, 0.52, 0.86, 1)
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.48, (0.42, 0.72, 0.93, 1)
+    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.75, (0.05, 0.3, 0.72, 1)
     Lk.new(sep.outputs["Z"], ramp.inputs["Fac"])
     Lk.new(ramp.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 1.1
+    bg.inputs["Strength"].default_value = 0.75
     sc.world = w
 
 
 def sun(sc):
     s = K.link(bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")))
-    s.data.energy, s.data.angle, s.data.color = 3.6, rad(2.5), (1.0, 0.95, 0.86)
+    s.data.energy, s.data.angle, s.data.color = 2.8, rad(2.5), (1.0, 0.94, 0.84)
     s.rotation_euler = (rad(48), rad(8), rad(30))
 
 
@@ -232,7 +232,7 @@ def make_shark(name, L, skin, swim_w=0.2):
         for g in range(5):
             gx = xr(0.155 + g * 0.018)
             gs = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((gx, sgn * 0.093 * L, 0.0))
-                                       @ Matrix.Diag((0.004 * L, 0.008 * L, 0.07 * L, 1)))
+                                       @ Matrix.Diagonal((0.004 * L, 0.008 * L, 0.07 * L, 1)))
             for f in {f for v in gs["verts"] for f in v.link_faces}:
                 f.material_index = 2
     me = bpy.data.meshes.new(name)
@@ -370,9 +370,9 @@ def earth_mat():
     N, Lk = nt.nodes, nt.links
     tc = N.new("ShaderNodeTexCoord")
     nz = N.new("ShaderNodeTexNoise")
-    nz.inputs["Scale"].default_value = 1.6
-    nz.inputs["Detail"].default_value = 8.0
-    Lk.new(tc.outputs["Object"], nz.inputs["Vector"])
+    nz.inputs["Scale"].default_value = 2.2
+    nz.inputs["Detail"].default_value = 6.0
+    Lk.new(tc.outputs["Generated"], nz.inputs["Vector"])
     land = N.new("ShaderNodeMath")
     land.operation = "GREATER_THAN"
     land.inputs[1].default_value = 0.53
@@ -442,11 +442,11 @@ def wattieza(M, at, t0, t1):
     for i in range(10):
         a = 2 * math.pi * i / 10 + RNG.uniform(-0.2, 0.2)
         arm = K.empty("frond", (0, 0, 7.0), parent=grow, rot=(0, rad(-35 - RNG.uniform(0, 25)), a))
-        K.prim("C", (0.05, 0.05, 1.4), (0, 0, 1.4), m=M["bark"], parent=arm, name="w_stalk", verts=8)
-        for j in range(9):
+        K.prim("C", (0.07, 0.07, 2.3), (0, 0, 2.3), m=M["bark"], parent=arm, name="w_stalk", verts=8)
+        for j in range(14):
             z = 0.5 + j * 0.3
             for sgn in (-1, 1):
-                K.prim("B", (0.06, 0.32 - j * 0.025, 0.012), (sgn * 0.18, 0, z), (0, 0, sgn * rad(70)), m=M["fern"],
+                K.prim("B", (0.1, 0.62 - j * 0.035, 0.015), (sgn * 0.32, 0, z), (0, 0, sgn * rad(72)), m=M["fern"],
                        parent=arm, name="w_leaf", smooth=False)
     roots = []
     for i in range(9):
@@ -506,12 +506,12 @@ def denticle_mesh():
     """One dermal denticle: flat base + 3-ridged crown curving back (the 'tiny tooth' scale)."""
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.5, radius2=0.08, depth=0.45,
-                          matrix=Matrix.Translation((0, 0, 0.22)) @ Matrix.Diag((1.0, 0.75, 1.0, 1)))
+                          matrix=Matrix.Translation((0, 0, 0.22)) @ Matrix.Diagonal((1.0, 0.75, 1.0, 1)))
     bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((-0.25, 0, 0.42)) @ Matrix.Rotation(rad(-35), 4, "Y")
-                          @ Matrix.Diag((1.1, 0.7, 0.12, 1)))
+                          @ Matrix.Diagonal((1.1, 0.7, 0.12, 1)))
     for sy in (-0.22, 0.0, 0.22):
         bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((-0.32, sy, 0.5)) @ Matrix.Rotation(rad(-35), 4, "Y")
-                              @ Matrix.Diag((0.9, 0.06, 0.08, 1)))
+                              @ Matrix.Diagonal((0.9, 0.06, 0.08, 1)))
     me = bpy.data.meshes.new("denticle")
     bm.to_mesh(me)
     bm.free()
@@ -555,13 +555,13 @@ def build(profile, fps):
     G_S.clear()
     G_S.update(tl.shot_times(proj, W))
     K.scene_setup(sc, fps, D)
-    sc.view_settings.exposure = -0.2
+    sc.view_settings.exposure = -0.45
     sky_world(sc)
     sun(sc)
     K.G["font"] = K.font()
     sc.render.film_transparent = False
 
-    M = {"water": K.mat("water", (0.03, 0.28, 0.36), 0.04, trans=0.85),
+    M = {"water": K.mat("water", (0.01, 0.16, 0.22), 0.07, trans=0.55),
          "rock": K.mat("rock", (0.42, 0.36, 0.3), 0.85), "bark": K.mat("bark", (0.22, 0.15, 0.09), 0.8),
          "leaf": K.mat("leaf", (0.12, 0.42, 0.1), 0.6), "fern": K.mat("fern", (0.18, 0.5, 0.12), 0.55),
          "desert": K.mat("desert", (0.72, 0.58, 0.42), 0.9), "earth": earth_mat(),
@@ -570,16 +570,16 @@ def build(profile, fps):
          "neonG": K.emis("neonG", (0.25, 1.0, 0.35), 6.0), "neonR": K.emis("neonR", (1.0, 0.15, 0.1), 6.0),
          "cart": K.emis("cart", (0.55, 0.95, 1.0), 4.5), "bone": K.mat("bone", (0.86, 0.82, 0.72), 0.5),
          "studio": K.mat("studio", (0.03, 0.12, 0.26), 0.7), "steel": K.mat("steel", (0.8, 0.8, 0.82), 0.18, 1.0),
-         "dentF": K.emis("dentF", (0.3, 1.0, 0.45), 3.0), "dentS": K.mat("dentS", (0.32, 0.38, 0.42), 0.25, coat=0.6),
+         "dentF": K.emis("dentF", (0.3, 1.0, 0.45), 1.6), "dentS": K.mat("dentS", (0.18, 0.23, 0.28), 0.25, coat=0.6),
          "strata": [K.mat(f"strata{i}", c, 0.9) for i, c in enumerate(((0.62, 0.52, 0.4), (0.5, 0.4, 0.3), (0.68, 0.6, 0.47),
                                                                          (0.45, 0.36, 0.28), (0.58, 0.47, 0.35)))]}
 
     # ---- OCEAN (hook + loop): fin slices toward the lens, lone tree island behind
     oc = ocean_set(M)
-    L1 = 3.2
+    L1 = 3.6
     rig1, sh1 = make_shark("shark_ocean", L1, skin_mat("skin1", L=L1), 0.24)
-    move(rig1, [(0.0, OCEAN + Vector((0, 26, -0.55)), (0, 0, -90)), (2.2, OCEAN + Vector((0, 4, -0.55)), (0, 0, -95)),
-                (38.0, OCEAN + Vector((0, 30, -0.55)), (0, 0, -90)), (40.4, OCEAN + Vector((0, 4, -0.55)), (0, 0, -95))],
+    move(rig1, [(0.0, OCEAN + Vector((0.9, 5.5, -0.45)), (0, 0, -90)), (1.95, OCEAN + Vector((0.9, -1.6, -0.45)), (0, 0, -92)),
+                (38.0, OCEAN + Vector((1.0, 11, -0.45)), (0, 0, -90)), (40.4, OCEAN + Vector((1.0, -0.8, -0.45)), (0, 0, -92))],
          "LINEAR")
     for i in range(6):  # wake foam streaks behind the fin
         fm = K.prim("B", (0.9, 0.05, 0.01), (0.0, 0.0, 0.0), m=K.mat("foam", (0.95, 0.97, 1.0), 0.4), name="foam")
@@ -594,18 +594,18 @@ def build(profile, fps):
     rig2, sh2 = make_shark("shark_orbit", L2, skin_mat("skin2", L=L2), 0.18)
     piv = K.empty("orbit_pivot", GLOBE)
     rig2.parent = piv
-    rig2.location, rig2.rotation_euler = (0, -62, 6), (0, 0, 0)
+    rig2.location, rig2.rotation_euler = (0, -60, 0), (0, 0, 0)
     t0o, t1o = S("orbit")
-    for f, a in ((F(t0o) - 8, -30), (F(t1o) + 8, 95)):
-        piv.rotation_euler = (rad(12), 0, rad(a))
+    for f, a in ((F(t0o) - 8, -55), (F(t1o) + 8, 35)):
+        piv.rotation_euler = (rad(8), 0, rad(a))
         piv.keyframe_insert("rotation_euler", frame=f)
 
     # ---- TIMELINE: 450 -> 385 MYA, ancient shark at 450, Wattieza grows at 385, 65 My bracket
     line, marks, br = timeline_set(M)
-    L3 = 2.4
+    L3 = 4.0
     rig3, sh3 = make_shark("shark_ancient", L3, skin_mat("skin3", top=(0.3, 0.33, 0.3), L=L3), 0.26)
     t0p, t1p = S("past450")
-    move(rig3, [(t0p, Vector((tl_x(450) + 6, -2.5, 3.0)), (0, 0, 160)), (t1p + 0.5, Vector((tl_x(450) - 3, 1.5, 3.4)), (0, 0, 200))],
+    move(rig3, [(t0p, Vector((tl_x(450) + 7, -3.0, 2.4)), (0, 0, 170)), (t1p + 0.5, Vector((tl_x(450) - 3, -0.8, 2.8)), (0, 0, 190))],
          "LINEAR")
     tw0, tw1 = S("wattieza")[0], S("roots")[1]
     wattieza(M, Vector((tl_x(385), 3.0, 0.0)), tw0 + 0.2, S("roots")[0] + 1.6)
@@ -623,7 +623,7 @@ def build(profile, fps):
     rig4.rotation_euler = (0, 0, rad(180))
     parts = skeleton(M, rig4, L4)
     tx0, tx1 = S("xray")
-    scan = K.prim("B", (0.01, 1.4, 1.0), (0, 0, 0), m=M["neonC"], name="scanplane")
+    scan = K.prim("T", (0.62, 0.018), (0, 0, 0), (0, rad(90), 0), m=K.emis("scanring", (0.3, 0.95, 1.0), 3.0), name="scanring")
     scan.parent = rig4
     for t, x in ((tx0 + 0.15, 0.62 * L4), (tx1 - 0.2, -0.8 * L4)):
         scan.location = (x, 0, 0)
@@ -648,8 +648,8 @@ def build(profile, fps):
             for sgn in (1, -1):
                 K.prim("C", (0.012, 0.012, 0.2), (0.7 - i * 0.1, 0, sgn * 0.2), m=M["bone"], parent=fish, name="frib", verts=6)
     K.prim("S", (0.22, 0.06, 0.16), (0.85, 0, 0), m=M["bone"], parent=fish, name="fskull")
-    tagc = K.text3d("CARTILAGE", 0.22, M["neonC"], STUDIO + Vector((0, -0.6, 2.75)), (rad(90), 0, 0))
-    tagb = K.text3d("BONE", 0.22, K.emis("tagW", (1, 1, 1), 3.0), STUDIO + Vector((2.6, 0.6, 1.62)), (rad(90), 0, 0))
+    tagc = K.text3d("CARTILAGE", 0.13, M["neonC"], STUDIO + Vector((0, -0.6, 2.75)), (rad(90), 0, 0))
+    tagb = K.text3d("BONE", 0.13, K.emis("tagW", (1, 1, 1), 3.0), STUDIO + Vector((2.6, 0.6, 1.62)), (rad(90), 0, 0))
     for o in (tagc, tagb):
         K.pop(o, tc0 + 0.2, tc1)
     K.show(fish, [(tc0, tc1)])
@@ -697,6 +697,7 @@ def build(profile, fps):
                 K.prim("C", (0.012, 0.012, 0.2), (0.7 - i * 0.1, sgn * 0.2, 0), (rad(90), 0, 0), m=M["bone"], parent=ff,
                        name="fosrib", verts=6)
     K.prim("S", (0.22, 0.16, 0.05), (0.85, 0, 0), m=M["bone"], parent=ff, name="fosskull")
+    ff.scale = (1.8, 1.8, 1.8)
     xq = K.poly("noSkel", K.x_pts(0.9), 0.02, M["neonR"], loc=fz + Vector((1.5, -1.53, -1.2)), rot=(rad(90), 0, 0))
     K.pop(xq, S("fossil")[0] + 1.0, S("scales")[0])
     lab = K.text3d("SHARK SKELETON?", 0.18, M["neonR"], fz + Vector((1.5, -1.56, -0.62)), (rad(90), 0, 0))
@@ -704,7 +705,7 @@ def build(profile, fps):
     proot = K.empty("fossil_scales", fz + Vector((1.5, -1.52, -2.05)), rot=(rad(90), 0, 0))
     fos = scatter_denticles(dme, M["dentF"], proot, 25, (0.5, 0.3), 0.02, 0.4)
     for o in fos:
-        K.pop(o, S("scales")[0] + RNG.uniform(0.1, 0.6))
+        K.pop(o, S("scales")[0] + RNG.uniform(0.1, 0.6), s=o.scale[0])
     tw = K.empty("tweezers", fz + Vector((1.9, -2.2, -1.75)))
     for sgn in (1, -1):
         K.prim("B", (0.012, 0.006, 0.45), (sgn * 0.02, 0, 0.45), (0, sgn * rad(2.5), 0), m=M["steel"], parent=tw,
@@ -713,30 +714,31 @@ def build(profile, fps):
     move(tw, [(ts0 + 0.4, fz + Vector((2.1, -2.3, -1.4)), (-35, 0, 25)), (ts1 - 0.4, fz + Vector((1.55, -1.62, -1.95)), (-48, 0, 12)),
               (ts1 + 0.2, fz + Vector((1.62, -1.75, -1.85)), (-40, 0, 12))])
     K.show(tw, [(ts0, ts1 + 0.3)])
-    K.light("AREA", fz + Vector((-2, -6, 1)), 500, (1.0, 0.92, 0.8), size=3, target=fz + Vector((0, -1.5, -1.5)), name="fo_key")
+    K.light("AREA", fz + Vector((-6, -3, -1.0)), 900, (1.0, 0.9, 0.75), size=2, target=fz + Vector((0, -1.5, -1.5)), name="fo_key")
 
     # ---- SKIN: living shark skin macro (same denticle, same framing as the fossil scale) under water caustics
     skr = K.empty("skin_root", SKIN)
-    K.prim("S", (1.6, 1.0, 0.4), SKIN + Vector((0, 0, -0.42)), m=K.mat("skinbase", (0.2, 0.26, 0.32), 0.4, coat=0.5),
+    K.prim("S", (1.6, 1.0, 0.4), SKIN + Vector((0, 0, -0.42)), m=K.mat("skinbase", (0.1, 0.14, 0.18), 0.4, coat=0.5),
            name="skin_body", verts=48)
     scatter_denticles(dme, M["dentS"], skr, 400, (0.9, 0.7), 0.028, 0.3, curve=0.12)
-    K.light("SPOT", SKIN + Vector((0.4, -0.8, 1.2)), 900, (0.75, 0.95, 1.0), target=SKIN, spot=45, name="sk_key")
+    K.light("SPOT", SKIN + Vector((0.4, -0.8, 1.2)), 160, (0.75, 0.95, 1.0), target=SKIN, spot=45, name="sk_key")
     K.light("AREA", SKIN + Vector((-0.6, 0.8, 0.8)), 120, (0.3, 0.7, 1.0), size=1.0, target=SKIN, name="sk_rim")
 
     # ---------------------------------------------------------------- cameras (one flowing move per sequence)
     o = OCEAN
     a, b = S("fin")
-    K.cam_shot("fin", a, b, [(0.0, o + Vector((0.6, -1.2, 0.45)), o + Vector((0, 22, 0.3))),
-                             (1.0, o + Vector((0.2, -0.6, 0.55)), o + Vector((0, 6, 0.4)))], lens=(28, 35), fstop=2.8,
-               focus=[(0.0, o + Vector((0, 24, 0.2))), (1.0, o + Vector((0, 5, 0.2)))], noise=1.2)
+    K.cam_shot("fin", a, b, [(0.0, o + Vector((-0.4, -2.4, 0.32)), o + Vector((0.9, 5.0, 0.3))),
+                             (1.0, o + Vector((-0.3, -2.0, 0.4)), o + Vector((1.1, -0.9, 0.35)))], lens=(32, 26), fstop=2.8,
+               focus=[(0.0, o + Vector((0.9, 5.5, 0.3))), (1.0, o + Vector((0.9, -1.3, 0.3)))], noise=1.2)
     a, b = S("lonetree")
     K.cam_shot("lonetree", a, b, [(0.0, o + Vector((0.6, -0.2, 0.9)), o + Vector((0, 34, 5))),
                                   (1.0, o + Vector((0.0, 8, 3.2)), o + Vector((0, 34, 6.5)))], lens=(24, 32), fstop=4.0,
                focus=o + Vector((0, 34, 5)), whip_in=-70)
     a, b = S("rise")
     K.cam_shot("rise", a, b, [(0.0, o + Vector((0, 10, 6)), o + Vector((0, 34, 4))),
-                              (0.45, o + Vector((0, 0, 70)), o + Vector((0, 34, 0))),
-                              (1.0, GLOBE + Vector((0, -80, 30)), GLOBE)], lens=(24, 35), fstop=8.0, noise=0.8)
+                              (0.36, o + Vector((0, 22, 90)), o + Vector((0, 34, 0))),
+                              (0.40, GLOBE + Vector((0, -62, 22)), GLOBE),
+                              (1.0, GLOBE + Vector((0, -135, 40)), GLOBE)], lens=(24, 32), fstop=11.0, noise=0.8)
     # the rise move jumps sets inside fast motion: keep it continuous by splitting rig keys around the set jump
     a, b = S("past450")
     K.cam_shot("past450", a, b, [(0.0, Vector((tl_x(80), -7, 2.4)), Vector((tl_x(200), 0, 2.0))),
@@ -759,7 +761,8 @@ def build(profile, fps):
                                 (1.0, Vector(((tl_x(450) + tl_x(385)) / 2 + 1, -10, 3)), Vector(((tl_x(450) + tl_x(385)) / 2, 0, 0.3)))],
                lens=(24, 30), fstop=5.6, focus=Vector(((tl_x(450) + tl_x(385)) / 2, 0, 0.5)), whip_in=-70)
     a, b = S("orbit")
-    K.cam_shot("orbit", a, b, [(0.0, GLOBE + Vector((40, -120, 30)), GLOBE), (1.0, GLOBE + Vector((-30, -125, 18)), GLOBE)],
+    K.cam_shot("orbit", a, b, [(0.0, GLOBE + Vector((30, -150, 26)), GLOBE + Vector((0, -20, 0))),
+                               (1.0, GLOBE + Vector((-25, -150, 14)), GLOBE + Vector((0, -20, 0)))],
                lens=(35, 40), fstop=11, noise=0.6, whip_in=75)
     s4 = STUDIO + Vector((0, 0, 1.6))
     a, b = S("xray")
@@ -773,12 +776,12 @@ def build(profile, fps):
     f0 = FOSSIL + Vector((0, -1.5, -1.4))
     a, b = S("fossil")
     K.cam_shot("fossil", a, b, [(0.0, f0 + Vector((-2.5, -6, 2.5)), f0 + Vector((-1.6, 0, 0))),
-                                (1.0, f0 + Vector((1.0, -4.2, 0.2)), f0 + Vector((1.5, 0, -0.1)))], lens=(28, 35), fstop=5.6,
+                                (1.0, f0 + Vector((1.0, -3.0, 0.2)), f0 + Vector((1.5, 0, -0.1)))], lens=(28, 35), fstop=5.6,
                focus=[(0.0, f0 + Vector((-1.6, 0, 0))), (0.7, f0 + Vector((1.5, 0, 0)))], whip_in=-75)
     a, b = S("scales")
     sp = FOSSIL + Vector((1.5, -1.52, -2.05))
-    K.cam_shot("scales", a, b, [(0.0, sp + Vector((-0.3, -1.6, 0.5)), sp), (1.0, sp + Vector((0.02, -0.32, 0.06)), sp)],
-               lens=(50, 90), fstop=2.0, focus=sp + Vector((0, -0.01, 0)))
+    K.cam_shot("scales", a, b, [(0.0, sp + Vector((-0.3, -1.6, 0.5)), sp), (1.0, sp + Vector((0.02, -0.26, 0.05)), sp)],
+               lens=(50, 70), fstop=2.8, focus=sp + Vector((0, -0.01, 0)))
     a, b = S("skin")
     K.cam_shot("skin", a, b, [(0.0, SKIN + Vector((-0.05, -0.28, 0.12)), SKIN + Vector((0.05, 0, 0.0))),
                               (1.0, SKIN + Vector((0.35, -0.5, 0.3)), SKIN + Vector((0.3, 0, -0.02)))], lens=(90, 70), fstop=2.0,
@@ -791,9 +794,9 @@ def build(profile, fps):
                               (1.0, s4 + Vector((0.1, -1.1, 0.75)), s4 + Vector((0.2, 0, 0.55)))], lens=(30, 55), fstop=2.2,
                focus=[(0.0, s4 + Vector((0.2, 0, 0.4))), (1.0, s4 + Vector((0.2, -0.1, 0.55)))], whip_out=80)
     a, b = S("loop")
-    K.cam_shot("loop", a, b, [(0.0, o + Vector((0.8, -1.6, 0.4)), o + Vector((0, 24, 0.3))),
-                              (1.0, o + Vector((0.6, -1.2, 0.45)), o + Vector((0, 22, 0.3)))], lens=(26, 28), fstop=2.8,
-               focus=o + Vector((0, 20, 0.2)), whip_in=-80)
+    K.cam_shot("loop", a, b, [(0.0, o + Vector((-0.5, -2.6, 0.38)), o + Vector((1.0, 9, 0.25))),
+                              (1.0, o + Vector((-0.4, -2.4, 0.35)), o + Vector((1.0, 7, 0.25)))], lens=(24, 24), fstop=2.8,
+               focus=o + Vector((1.0, 8, 0.2)), whip_in=-80)
 
     # ---- captions (15.4) + 3-second hook text (15.14), bloom compositor
     cap = K.captions_ref(sc, W, D, proj.get("hook_text", "SHARKS BEAT\nEVERY TREE"), ("EVERY", "TREE"), 3.0)
