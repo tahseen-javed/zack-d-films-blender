@@ -14,3 +14,16 @@ All characters, props, rooms, annotations, captions and the blueprint set were m
 | Montserrat ExtraBold (captions, stopper text) | https://github.com/JulietaUla/Montserrat | SIL OFL 1.1 |
 | Narration voice | Kokoro-82M, voice am_michael (AI TTS) | Apache-2.0 |
 | SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |
+
+## CONTENT-20261128-0001-v2 "The Stopped Clock v2" (Section 14 rebuild)
+Rooms, clock, badge wallet, key, phone UI, annotations and captions modeled in Blender by script (projects/CONTENT-20261128-0001-v2/build.py, kit/povkit.py). Narration reused unchanged from v1.
+
+| Asset | Source | Licence |
+|---|---|---|
+| Characters (victim, assistant, detective arm): MPFB 2 + MakeHuman system assets (bodies, skins, eyes, hair, clothes, rigs) | https://static.makehumancommunity.org/mpfb.html , makehuman_system_assets_cc0.zip | CC0 (assets); MPFB add-on GPL-3 (tool only) |
+| Poly Haven models: ArmChair_01, CoffeeTable_01, WoodenChair_01, binder_notebook, book_encyclopedia_set_01, brass_vase_01, calathea_orbifolia_01, chess_set, classic_laptop, decorative_book_set_01, desk_lamp_arm_01, drawer_cabinet, fancy_picture_frame_01, fire_alarm, hanging_picture_frame_01, hanging_picture_frame_02, hanging_picture_frame_03, horse_statue_01, industrial_wall_sconce, korean_fire_extinguisher_01, marble_bust_01, metal_trash_can, modern_arm_chair_01, modern_ceiling_lamp_01, office_notepads, pachira_aquatica_01, painted_wooden_bench, potted_plant_01, potted_plant_02, potted_plant_04, security_camera_01, side_table_01, sofa_02, standing_picture_frame_01, tea_set_01, throw_pillows_01, vintage_suitcase, wooden_display_shelves_01 | https://polyhaven.com/models | CC0 |
+| herringbone_parquet, painted_plaster_wall, american_walnut_veneer | https://polyhaven.com/textures | CC0 |
+| modern_buildings_night (HDRI) | https://polyhaven.com/a/modern_buildings_night | CC0 |
+| Montserrat ExtraBold | https://github.com/JulietaUla/Montserrat | SIL OFL 1.1 |
+| Narration voice | Kokoro-82M, am_michael | Apache-2.0 |
+| SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |
