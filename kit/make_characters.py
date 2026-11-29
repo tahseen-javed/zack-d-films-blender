@@ -42,7 +42,10 @@ def frag(p: Path, sub: str) -> str:
 
 def pick(sub, keys, avoid=()):
     """First asset whose file stem contains a key (keys in priority order)."""
-    for k in keys:
+    for k in keys:  # exact stem first, then substring
+        for p in LIST[sub]:
+            if p.stem.lower() == k.lower():
+                return frag(p, sub)
         for p in sorted(LIST[sub], key=lambda q: q.stem):
             s = p.stem.lower()
             if k.lower() in s and not any(a in s for a in avoid):
@@ -142,9 +145,10 @@ for ch in cast:
         if c.name.startswith("CH_"):
             c.hide_render = c.name != "CH_" + ch["id"]
     x, h = ch.get("x", 0.0), report[ch["id"]]["height"]
-    for view, cl, al, lens in (("front", (x, -4.2, h * 0.55), (x, 0, h * 0.52), 50),
+    views = (("front", (x, -4.2, h * 0.55), (x, 0, h * 0.52), 50),
                                ("side", (x + 4.2, 0, h * 0.55), (x, 0, h * 0.52), 50),
-                               ("close", (x + 0.25, -0.9, h * 0.94), (x, 0, h * 0.93), 70)):
+                               ("close", (x + 0.25, -0.9, h * 0.94), (x, 0, h * 0.93), 70))
+    for view, cl, al, lens in views[:1] if ch.get("preview_only") else views:
         cam.location, aim.location, cd.lens = cl, al, lens
         sc.render.filepath = os.path.join(out, f"{ch['id']}_{view}.png")
         bpy.ops.render.render(write_still=True)
@@ -152,14 +156,22 @@ for ch in cast:
 for c in bpy.data.collections:
     c.hide_render = False
 
-# ---- keep only the characters, pack images, save
+# ---- keep only the real cast (drop wardrobe previews), pack images, save
 for o in list(sc.collection.objects):
     bpy.data.objects.remove(o, do_unlink=True)
+for ch in cast:
+    if ch.get("preview_only"):
+        c = bpy.data.collections["CH_" + ch["id"]]
+        for o in list(c.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+        bpy.data.collections.remove(c)
+        report.pop(ch["id"], None)
+bpy.ops.outliner.orphans_purge(do_recursive=True) if hasattr(bpy.ops.outliner, "orphans_purge") else None
 try:
     bpy.ops.file.pack_all()
 except Exception as e:
     print("WARN pack", e)
-path = os.path.join(out, "characters_v1.blend")
+path = os.path.join(out, "characters.blend")
 bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
-json.dump(report, open(os.path.join(out, "characters_v1.json"), "w"), indent=1)
+json.dump(report, open(os.path.join(out, "characters.json"), "w"), indent=1)
 print("SAVED", path, os.path.getsize(path))

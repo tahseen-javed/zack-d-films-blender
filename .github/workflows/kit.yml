@@ -6,10 +6,10 @@ on:
     inputs:
       cast:
         description: "Cast file under kit/"
-        default: cast_v1.json
+        default: cast_v2.json
       tag:
         description: "Release tag for the .blend"
-        default: kit-chars-v1
+        default: kit-chars-v2
 
 permissions:
   contents: write
@@ -80,7 +80,7 @@ jobs:
           "$BLENDER" -b --python-exit-code 1 -P kit/make_characters.py -- out "kit/${{ inputs.cast }}" > out/chars.log 2>&1 || { grep -E 'Error|error|Traceback|WARN' out/chars.log | tail -40; tail -60 out/chars.log; exit 1; }
           grep -E 'MPFB_MODULE|ROOTS|LIST|PICK|CHAR|BONE|WARN|SAVED' out/chars.log | cut -c1-1500
       - name: Contact sheet
-        run: ffmpeg -y -v error -pattern_type glob -i 'out/*_*.png' -vf "scale=270:-2,tile=9x1:padding=4" -frames:v 1 out/cast_sheet.png || true
+        run: ffmpeg -y -v error -pattern_type glob -i 'out/*_*.png' -vf "scale=270:-2,tile=12x2:padding=4" -frames:v 1 out/cast_sheet.png || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -96,4 +96,4 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Character kit $TAG (MPFB, CC0 assets)" --notes "MPFB characters built by kit.yml from kit/${{ inputs.cast }}. MakeHuman system assets are CC0."
-          gh release upload "$TAG" out/characters_v1.blend out/characters_v1.json --clobber
+          gh release upload "$TAG" out/characters.blend out/characters.json --clobber
