@@ -27,3 +27,13 @@ Rooms, clock, badge wallet, key, phone UI, annotations and captions modeled in B
 | Montserrat ExtraBold | https://github.com/JulietaUla/Montserrat | SIL OFL 1.1 |
 | Narration voice | Kokoro-82M, am_michael | Apache-2.0 |
 | SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |
+
+## CONTENT-20261130-0001 "Sharks Older Than Trees" (Video 02, REFERENCE_12 style + 15.14 hook)
+Everything procedural in Blender by script (projects/CONTENT-20261130-0001/build.py, kit/povkit.py): rigged shark with swim drivers, ocean, globe, timeline, Wattieza tree, X-ray cartilage skeleton, fossil strata, denticle scales, studio grid. No third-party models or textures.
+
+| Asset | Source | Licence |
+|---|---|---|
+| DejaVu Sans Bold (captions, hook text) | https://dejavu-fonts.github.io/ | Bitstream Vera / DejaVu free licence |
+| Montserrat ExtraBold (in-world 3D labels) | https://github.com/JulietaUla/Montserrat | SIL OFL 1.1 |
+| Narration voice | Kokoro-82M, am_fenrir, speed 0.94 | Apache-2.0 |
+| SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |

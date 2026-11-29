@@ -17,3 +17,16 @@ Palettes used so far: ROYAL RED. COLD NOIR stays reserved (reference sample).
 - Cast (MPFB, CC0): Harlan Voss (victim, grey suit), Theo Marsh (assistant, striped shirt), detective POV arm (green jacket, black glove)
 - Shot types: POV hands, macro, top-down (ortho), low-angle hero, OTS, high angle, whip pan, crash zoom, dolly through door, orbit
 - Set pieces: ortho floor plan with dotted route + red X, sightline beam blocked by the wall, ghost of the assistant at the clock, sound-pulse rings, green checks on lock and frame
+
+## 02 - CONTENT-20261130-0001 "Sharks Older Than Trees" (2026-11-30)
+- Type: B explainer (deep-time science fact), REFERENCE_12 style; 3-second hook text "SHARKS BEAT / EVERY TREE" (15.14)
+- Hook type: 4 Contradiction (shark fin racing past a lone tree while the text says sharks beat every tree)
+- Locations: open ocean with a lone island tree -> spinning globe -> deep-time timeline plain -> Devonian Wattieza grove -> dark X-ray scan studio with glowing grid -> rock strata fossil wall -> macro skin of denticles
+- Time of day: bright midday ocean; dark studio for the science beats
+- Palette: SKY CYAN high-key (saturated sky blue/cyan + warm sand/amber timeline markers, green clue glow, red X)
+- Key light: hard sun + sky gradient world; cyan rim + emissive grid in the studio; warm raking key on the fossil wall
+- Hero prop: the shark (procedural, rigged swim) and its denticle scales
+- Cast: no humans (animal + objects only)
+- Signature camera move: fin-level dolly racing the shark at frame 0, rise through the sky into the globe
+- Set pieces: X-ray scanner ring dissolving the shark to cartilage, timeline with 450/385 markers and 65 My bracket, fossil wall with red X on "SHARK SKELETON?", floating glowing denticles, loop back to the opening fin
+- Transitions: continuous moves with whip-in cuts, fly-through rise to the globe, push-ins; 15 cuts in 40.3 s
