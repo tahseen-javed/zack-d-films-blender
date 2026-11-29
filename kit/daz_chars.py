@@ -102,7 +102,8 @@ for name in WANT:
         bpy.data.objects.remove(o, do_unlink=True)
     preset = find(f"Characters/{name} for Genesis 9.duf") or find(f"Characters/**/{name}*G9*All MAT.duf")
     base = G9 + "Genesis 9.duf"
-    hair = find("Hair/**/Kin Hair*.duf") or find("Hair/**/G9 Base dForce Pixie Hair.duf")
+    male = name in ("Fabrice", "Matt", "Ty")
+    hair = (find("Hair/**/G9 Base dForce Pixie Hair.duf") if male else find("Hair/**/Kin Hair*.duf"))
     shirt = find("Clothing/**/G9 Base Shirt.duf")
     shorts = find("Clothing/**/G9 Base Shorts.duf")
     figure = preset if preset and "for Genesis 9" in preset else base
@@ -110,7 +111,18 @@ for name in WANT:
     r = bpy.ops.daz.easy_import_daz(filepath=figure, files=[{"name": os.path.basename(figure)}], directory=os.path.dirname(figure) + "/",
                                     fitMeshes="MORPHED", useMergeRigs=True, useEliminateEmpties=True, useMergeMaterials=True,
                                     useFacs=True, useFacsexpr=True)
-    body_rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    body_rig = next((o for o in bpy.data.objects if o.type == "ARMATURE" and o.name.startswith(name)), None)         or next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    body_mesh = next((o for o in bpy.data.objects if o.type == "MESH" and o.parent == body_rig), None)
+    mat = find(f"Characters/**/{name} G9 All MAT.duf")
+    if mat and body_mesh:  # skin, eyes, lashes, brows textures (the figure preset carries shape only)
+        for o in bpy.context.view_layer.objects:
+            o.select_set(False)
+        body_mesh.select_set(True)
+        bpy.context.view_layer.objects.active = body_mesh
+        try:
+            print("MAT", name, bpy.ops.daz.import_daz_materials(filepath=mat), flush=True)
+        except Exception as e:
+            print("MATFAIL", name, str(e)[:200], flush=True)
     for wear in [hair, shirt, shorts]:  # wearables one by one onto the selected figure
         if not wear or not body_rig:
             continue
@@ -125,11 +137,19 @@ for name in WANT:
         except Exception as e:  # keep going; report what failed
             rw = str(e)[:200]
         print("WEAR", name, os.path.basename(wear), rw, sorted(o.name for o in bpy.data.objects if o.type in ("MESH", "CURVES")), flush=True)
+    if body_rig:
+        for o in bpy.context.view_layer.objects:
+            o.select_set(o.type == "ARMATURE")
+        bpy.context.view_layer.objects.active = body_rig
+        try:
+            print("MERGE", name, bpy.ops.daz.merge_rigs(), flush=True)
+        except Exception as e:
+            print("MERGEFAIL", name, str(e)[:200], flush=True)
     if preset and "All MAT" in preset:  # skin/eyes material preset for characters without a full preset
         bpy.ops.daz.import_daz_materials(filepath=preset)
     objs = {o.name: o.type for o in bpy.data.objects}
     print("OBJS", name, objs, flush=True)
-    rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    rig = next((o for o in bpy.data.objects if o.type == "ARMATURE" and o.name.startswith(name)), None)         or next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
     if not rig:
         report[name] = "no rig"
         continue
