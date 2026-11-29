@@ -96,6 +96,99 @@ def light(name, loc, energy, target, color=(1, 1, 1), size=1.2):
     return L
 
 
+SUFFIX = {"base": ("_D_", "_Diffuse", "_diffuse", "_BaseColor", "_Base_Color", "_Col", "_col", "_Color", "_D."),
+          "rough": ("_R_", "_Roughness", "_roughness", "_R."),
+          "normal": ("_NM_", "_Normal", "_normal", "_N_", "_NM."),
+          "alpha": ("_O_", "_Opacity", "_opacity", "_Alpha", "_alpha", "_Trans", "_O.", "_Op_", "_T_"),
+          "sss": ("_SSS_", "_SSS.")}
+CLEAR = ("cornea", "moisture", "tear", "occlusion", "eyemoist", "refraction")
+SKIN = ("skin", "head", "body", "arms", "legs", "face", "lips", "ears", "torso", "mouth", "gums", "nails")
+
+
+def sibling_maps(paths):
+    """From any texture of a material, find base/rough/normal/alpha/sss siblings in the same folder."""
+    found = {}
+    for path in paths:
+        d, f = os.path.split(path)
+        if not os.path.isdir(d):
+            continue
+        stem = f
+        for keys in SUFFIX.values():
+            for k in keys:
+                if k in f:
+                    stem = f.split(k)[0]
+        for g in os.listdir(d):
+            if not g.startswith(stem) or not g.lower().endswith((".jpg", ".jpeg", ".png", ".tif", ".tga")):
+                continue
+            for kind, keys in SUFFIX.items():
+                if kind not in found and any(k in g for k in keys):
+                    found[kind] = os.path.join(d, g)
+    return found
+
+
+def fix_materials():
+    """Rebuild every Daz material as a clean Principled BSDF (robust on Linux without Daz built-in shaders)."""
+    done = 0
+    for m in bpy.data.materials:
+        if not m.node_tree:
+            continue
+        nodes, links = m.node_tree.nodes, m.node_tree.links
+        paths = [bpy.path.abspath(n.image.filepath) for n in nodes if n.type == "TEX_IMAGE" and n.image]
+        low = m.name.lower()
+        maps = sibling_maps(paths)
+        for n in list(nodes):
+            nodes.remove(n)
+        out = nodes.new("ShaderNodeOutputMaterial")
+        bs = nodes.new("ShaderNodeBsdfPrincipled")
+        links.new(bs.outputs[0], out.inputs[0])
+        if any(c in low for c in CLEAR):  # cornea / eye moisture / tear: clear glass
+            bs.inputs["Alpha"].default_value = 0.0 if ("occlusion" in low or "moisture" in low or "tear" in low) else 1.0
+            bs.inputs["Roughness"].default_value = 0.02
+            bs.inputs["Transmission Weight"].default_value = 1.0
+            bs.inputs["IOR"].default_value = 1.376
+            m.blend_method = "HASHED" if hasattr(m, "blend_method") else None
+            done += 1
+            continue
+
+        def img(kind, noncolor=False):
+            if kind not in maps:
+                return None
+            t = nodes.new("ShaderNodeTexImage")
+            t.image = bpy.data.images.load(maps[kind], check_existing=True)
+            if noncolor:
+                t.image.colorspace_settings.name = "Non-Color"
+            return t
+        b = img("base")
+        if b:
+            links.new(b.outputs["Color"], bs.inputs["Base Color"])
+        r = img("rough", True)
+        if r:
+            links.new(r.outputs["Color"], bs.inputs["Roughness"])
+        else:
+            bs.inputs["Roughness"].default_value = 0.45
+        nm = img("normal", True)
+        if nm:
+            nmap = nodes.new("ShaderNodeNormalMap")
+            nmap.inputs["Strength"].default_value = 0.6
+            links.new(nm.outputs["Color"], nmap.inputs["Color"])
+            links.new(nmap.outputs["Normal"], bs.inputs["Normal"])
+        a = img("alpha", True)
+        if a:
+            links.new(a.outputs["Color"], bs.inputs["Alpha"])
+            try:
+                m.blend_method = "HASHED"
+            except Exception:
+                pass
+        if any(k in low for k in SKIN) and "eyelash" not in low and "brow" not in low:
+            bs.inputs["Subsurface Weight"].default_value = 0.18
+            bs.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
+            bs.inputs["Subsurface Scale"].default_value = 0.008
+            if b:
+                links.new(b.outputs["Color"], bs.inputs["Base Color"])
+        done += 1
+    print("FIXMAT", done, flush=True)
+
+
 report = {}
 for name in WANT:
     t0 = time.time()
@@ -148,6 +241,7 @@ for name in WANT:
             print("MERGEFAIL", name, str(e)[:200], flush=True)
     if preset and "All MAT" in preset:  # skin/eyes material preset for characters without a full preset
         bpy.ops.daz.import_daz_materials(filepath=preset)
+    fix_materials()
     imgs = [(im.name, im.filepath, os.path.exists(bpy.path.abspath(im.filepath)), tuple(im.size)) for im in bpy.data.images]
     print("IMAGES", name, len(imgs), "missing", sum(1 for i in imgs if not i[2]), imgs[:6], flush=True)
     if body_mesh:
