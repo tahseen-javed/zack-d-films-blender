@@ -28,7 +28,9 @@ runpy.run_path(os.path.join(ROOT, "projects", project, "build.py"))["build"](pro
 scene = bpy.context.scene
 scene.render.fps = fps
 scene.render.resolution_x, scene.render.resolution_y = 1080, 1920
-scene.render.resolution_percentage = 100
+scene.render.resolution_percentage = int(prof.get("resolution_pct", 100))
+for s in bpy.data.scenes:  # caption scene must match the main render size
+    s.render.resolution_percentage = scene.render.resolution_percentage
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
 scene.cycles.samples = int(proj.get("samples_override", prof["samples"]))
@@ -37,6 +39,7 @@ scene.cycles.max_bounces = int(prof["max_bounces"])
 scene.cycles.use_adaptive_sampling = True
 scene.cycles.adaptive_threshold = float(prof["adaptive_threshold"])
 scene.render.use_motion_blur = bool(prof["motion_blur"])
+scene.render.motion_blur_shutter = float(prof.get("shutter", 0.5))
 
 scene.frame_start, scene.frame_end = start, end
 scene.render.image_settings.file_format = "PNG"

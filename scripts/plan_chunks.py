@@ -6,18 +6,19 @@ import re
 import sys
 
 project, profile = sys.argv[1], sys.argv[2]
-if not re.fullmatch(r"[A-Za-z0-9_-]+", project) or profile not in ("fast", "quality"):
+profiles = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "profiles.json")))
+if not re.fullmatch(r"[A-Za-z0-9_-]+", project) or profile == "default" or profile not in profiles:
     sys.exit("invalid project or profile")
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 proj = json.load(open(os.path.join(root, "projects", project, "project.json")))
 prof = json.load(open(os.path.join(root, "profiles.json")))[profile]
-if not 1 <= proj["duration_s"] <= 35:
-    sys.exit("duration_s must be within 1-35 s")
+if not 1 <= proj["duration_s"] <= 60:
+    sys.exit("duration_s must be within 1-60 s")
 
 fps = prof["render_fps"]
 frames = round(proj["duration_s"] * fps)
-n_chunks = max(1, min(60, int(proj.get("chunks", 20))))  # >20 queues behind the free-plan concurrency limit
+n_chunks = max(1, min(60, int(prof.get("chunks", proj.get("chunks", 20)))))  # >20 queues behind the free-plan concurrency limit
 chunk = math.ceil(frames / n_chunks)
 include, idx, s = [], 0, 1
 while s <= frames:

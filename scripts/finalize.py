@@ -60,10 +60,12 @@ subprocess.run([
 info = probe(tmp)
 v = next(s for s in info["streams"] if s["codec_type"] == "video")
 a = [s for s in info["streams"] if s["codec_type"] == "audio"]
+pct = int(prof.get("resolution_pct", 100))
+W, H = 1080 * pct // 100, 1920 * pct // 100
 checks = {
-    "width_1080": v["width"] == 1080,
-    "height_1920": v["height"] == 1920,
-    "fps_60": v["r_frame_rate"] == "60/1",
+    f"width_{W}": v["width"] == W,
+    f"height_{H}": v["height"] == H,
+    f"fps_{prof['output_fps']}": v["r_frame_rate"] == f"{prof['output_fps']}/1",
     "codec_h264": v["codec_name"] == "h264",
     "audio_aac": bool(a) and a[0]["codec_name"] == "aac",
     "duration_ok": abs(float(info["format"]["duration"]) - dur) < 0.15,
@@ -86,4 +88,22 @@ subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", final, "-t", "4.2", "-vf", 
                 "-frames:v", "1", os.path.join(out, "hook.png")], check=False)
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", final, "-vf", "fps=1,scale=180:-2,tile=8x5:padding=4",
                 "-frames:v", "1", os.path.join(out, "contact.png")], check=False)
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", final, "-vf", "fps=4,scale=120:-2,tile=12x8:padding=2",
+                "-frames:v", "1", os.path.join(out, "contact4.png")], check=False)
+# motion score gate (CLAUDE.md Section 14 step 4): mean YAVG of frame differences at 10 fps, 270 px wide
+mt = os.path.join(out, "motion.txt")
+subprocess.run(["ffmpeg", "-v", "error", "-i", final, "-vf", "fps=10,scale=270:-1,tblend=all_mode=difference,signalstats,"
+                f"metadata=print:key=lavfi.signalstats.YAVG:file={mt}", "-f", "null", "-"], check=False)
+per, t = {}, 0.0
+for line in (open(mt) if os.path.exists(mt) else []):
+    if "pts_time:" in line:
+        t = float(line.split("pts_time:")[1].split()[0])
+    elif "YAVG=" in line:
+        per.setdefault(int(t), []).append(float(line.split("=")[1]))
+secs = {k: round(sum(v) / len(v), 2) for k, v in sorted(per.items())}
+allv = [x for v in per.values() for x in v]
+ms = {"average": round(sum(allv) / max(1, len(allv)), 2), "per_second": secs,
+      "low_seconds": [k for k, v in secs.items() if v < 6], "target_avg": 14}
+json.dump(ms, open(os.path.join(out, "motion.json"), "w"), indent=1)
+print("MOTION", json.dumps(ms))
 print("FINAL_OK")
