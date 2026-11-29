@@ -364,7 +364,8 @@ def three_point(name, subj, front_dir, key=120, rim_col=(1, 0.2, 0.1), key_col=(
     side = Vector((-f.y, f.x, 0))
     tgt = s + Vector((0, 0, h * 0.55))
     light("AREA", s + (f + side) * 1.6 + Vector((0, 0, h + 0.5)), key, key_col, 0.8, name=name + "_key", target=tgt)
-    light("AREA", s - f * 1.3 - side * 0.6 + Vector((0, 0, h + 0.3)), key * 2.5, rim_col, 0.5, name=name + "_rim", target=tgt)
+    light("SPOT", s - f * 1.4 - side * 0.5 + Vector((0, 0, h + 0.4)), key * 2.5, rim_col, 0.08, name=name + "_rim",
+          target=tgt + Vector((0, 0, h * 0.25)), spot=32)
     light("AREA", s + (f - side) * 1.8 + Vector((0, 0, h * 0.7)), key * 0.25, (0.6, 0.72, 1.0), 1.2, name=name + "_fill", target=tgt)
 
 
@@ -831,6 +832,7 @@ def scene_setup(sc, fps, D, look="AgX - Medium High Contrast"):
             break
         except TypeError:
             pass
+    sc.view_settings.exposure = -0.6
     c = sc.cycles
     c.caustics_reflective = c.caustics_refractive = False
     c.transparent_max_bounces = 32

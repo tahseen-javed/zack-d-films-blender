@@ -28,7 +28,7 @@ CLK = Vector((1.25, 0.0, 1.95))  # clock centre on the inside face of the front 
 VC = Vector((0.95, 3.45, 0.0))   # victim armchair
 DOORWAY = Vector((DC, -0.42, 0))
 RECEP = Vector((0.5, -1.45, 0))
-HERO = Vector((0.2, -1.25, 0))
+HERO = Vector((0.2, -1.55, 0))
 GHOST = Vector((1.1, 0.75, 0))
 FACE_DOOR = -127.7               # rot z for the assistant at reception looking at the door
 CLUE = {"key", "pocket", "hallway", "inside", "clock", "nineten", "ten", "nine", "know"}
@@ -43,9 +43,9 @@ def S(name):
 # ---------------------------------------------------------------- materials
 def materials():
     M = {}
-    M["wall"] = K.phmat("painted_plaster_wall", 0.6, tint=(0.36, 0.46, 0.66, 1))
-    M["wall_h"] = K.phmat("painted_plaster_wall", 0.6, tint=(0.44, 0.52, 0.7, 1))
-    M["floor"] = K.phmat("herringbone_parquet", 0.5, tint=(0.62, 0.5, 0.42, 1))
+    M["wall"] = K.phmat("painted_plaster_wall", 0.6, tint=(0.26, 0.34, 0.52))
+    M["wall_h"] = K.phmat("painted_plaster_wall", 0.6, tint=(0.32, 0.4, 0.56))
+    M["floor"] = K.phmat("herringbone_parquet", 0.5, tint=(0.55, 0.44, 0.36))
     M["walnut"] = K.phmat("american_walnut_veneer", 1.0)
     M["wains"] = K.mat("wainscot", (0.035, 0.06, 0.13), 0.42, coat=0.3)
     M["trim"] = K.mat("trim", (0.72, 0.74, 0.78), 0.35)
@@ -55,7 +55,7 @@ def materials():
     M["black"] = K.mat("blackmetal", (0.02, 0.02, 0.025), 0.3, 0.6)
     M["leather"] = K.mat("wallet_leather", (0.03, 0.025, 0.022), 0.45, coat=0.4)
     M["glove"] = K.mat("glove_leather", (0.02, 0.018, 0.017), 0.35, coat=0.5)
-    M["cream"] = K.mat("clockface", (0.92, 0.9, 0.84), 0.55)
+    M["cream"] = K.mat("clockface", (0.74, 0.72, 0.66), 0.55)
     M["ink"] = K.mat("ink", (0.03, 0.03, 0.035), 0.5)
     M["red"] = K.mat("redhand", (0.8, 0.02, 0.02), 0.4)
     M["slat"] = K.mat("blinds", (0.78, 0.78, 0.8), 0.5)
@@ -78,7 +78,7 @@ def rug_mat(name, a, b, c):
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Rotation"].default_value = (0, 0, rad(45))
-    mp.inputs["Scale"].default_value = (5, 5, 5)
+    mp.inputs["Scale"].default_value = (9, 9, 9)
     ck = nt.nodes.new("ShaderNodeTexChecker")
     ck.inputs["Color1"].default_value, ck.inputs["Color2"].default_value = (*a, 1), (*b, 1)
     nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
@@ -192,8 +192,8 @@ def build_set(M):
     city = K.prim("B", (4, 0.01, 2), (0, 7.5, 1.6), m=city_mat(), name="city")
     city.visible_shadow = False
     # rugs
-    K.box(-1.3, 2.1, 1.6, 4.4, 0, 0.012, rug_mat("rug_o", (0.05, 0.09, 0.2), (0.6, 0.42, 0.2), (0.75, 0.6, 0.35)), bevel=0.004)
-    K.box(-3.6, 2.8, -1.75, -0.75, 0, 0.01, rug_mat("rug_h", (0.45, 0.12, 0.06), (0.06, 0.08, 0.16), (0.7, 0.55, 0.3)), bevel=0.004)
+    K.box(-1.3, 2.1, 1.6, 4.4, 0, 0.012, rug_mat("rug_o", (0.04, 0.06, 0.14), (0.3, 0.2, 0.1), (0.5, 0.4, 0.26)), bevel=0.004)
+    K.box(-3.6, 2.8, -1.75, -0.75, 0, 0.01, rug_mat("rug_h", (0.22, 0.05, 0.04), (0.05, 0.06, 0.12), (0.45, 0.36, 0.22)), bevel=0.004)
     # executive desk (modeled, bevelled)
     desk = K.empty("DESK", (0.0, 4.0, 0))
     B(-0.85, 0.85, -0.4, 0.4, 0.72, 0.76, M["walnut"], desk, 0.008, "desktop")
@@ -213,8 +213,8 @@ def build_set(M):
     # fog volume (light shafts)
     vm, nt, out = K._nodes("fog")
     pv = nt.nodes.new("ShaderNodeVolumePrincipled")
-    pv.inputs["Density"].default_value = 0.0045
-    pv.inputs["Anisotropy"].default_value = 0.35
+    pv.inputs["Density"].default_value = 0.0012
+    pv.inputs["Anisotropy"].default_value = 0.6
     pv.inputs["Color"].default_value = (0.75, 0.82, 1.0, 1)
     nt.links.new(pv.outputs[0], out.inputs["Volume"])
     fog = K.prim("B", (4.1, 4.1, 1.38), (-0.5, 1.35, 1.37), m=vm, name="fog")
@@ -247,14 +247,14 @@ def dress():
     P("marble_bust_01", (-2.3, 1.05, 1.05), rotz=90, height=0.36)
     P("decorative_book_set_01", (-2.3, 1.4, 1.05), rotz=90, width=0.3)
     P("pachira_aquatica_01", (-2.15, 4.8, 0), height=1.7)
-    P("potted_plant_02", (2.2, 4.8, 0), height=1.3)
+    P("potted_plant_02", (-2.2, 0.45, 0), height=1.2)
     P("sofa_02", (2.3, 2.0, 0), rotz=-90, width=2.0)
     P("throw_pillows_01", (2.3, 1.6, 0.45), rotz=-90, width=0.5)
     P("CoffeeTable_01", (1.45, 2.0, 0), rotz=90, height=0.42)
     P("chess_set", (1.45, 2.15, 0.42), rotz=20, width=0.32)
     P("tea_set_01", (1.4, 1.75, 0.42), width=0.3)
-    P("side_table_01", (2.25, 3.35, 0), height=0.6)
-    P("calathea_orbifolia_01", (2.25, 3.35, 0.6), height=0.55)
+    P("side_table_01", (2.3, 0.75, 0), height=0.6)
+    P("calathea_orbifolia_01", (2.3, 0.75, 0.6), height=0.5)
     P("horse_statue_01", (-2.3, 0.75, 1.05), rotz=90, height=0.28)
     P("hanging_picture_frame_01", (-1.75, 5.2, 1.45), anchor="back", width=0.8)
     P("hanging_picture_frame_02", (1.75, 5.2, 1.45), anchor="back", width=0.7)
@@ -459,7 +459,7 @@ def det_rig(D, M):
     eye = Vector((0.0, -0.09, 1.70))
     arm.parent = pova
     arm.matrix_parent_inverse.identity()
-    arm.matrix_basis = Matrix.Translation(-(Rm @ eye) + Vector((0.0, -0.02, 0.05))) @ Rm.to_4x4()
+    arm.matrix_basis = Matrix.Translation(-(Rm @ eye) + Vector((0.02, -0.04, -0.12))) @ Rm.to_4x4()
     tgt, pole, aimt = K.empty("HANDT", parent=pova), K.empty("POLE", (0.45, -0.6, 0.05), pova), K.empty("HANDAIM", parent=pova)
     ik = arm.pose.bones["lowerarm_r"].constraints.new("IK")
     ik.target, ik.pole_target, ik.chain_count, ik.use_tail = tgt, pole, 2, True
@@ -467,6 +467,10 @@ def det_rig(D, M):
     dt = arm.pose.bones["hand_r"].constraints.new("DAMPED_TRACK")
     dt.target, dt.track_axis = aimt, "TRACK_Y"
     return pova, tgt, aimt
+
+
+def G_CAM(name):
+    return K.G["shots"][name]["cam"]
 
 
 def key_cam(o, keys):
@@ -505,22 +509,23 @@ def build(profile, fps):
                            (F(20.06), 0.0), (F(20.1), 1.0)])
 
     # ---- lights: cool moonlight base + amber practicals + 3-point per character
-    K.light("AREA", (0.0, 5.05, 1.6), 240, (0.45, 0.6, 1.0), (1.8, 1.5), name="moon", target=(0.0, 2.0, 1.0))
+    K.light("AREA", (0.0, 5.05, 1.6), 110, (0.45, 0.6, 1.0), (1.8, 1.5), name="moon", target=(0.0, 2.0, 1.0))
     K.light("SPOT", (0.2, 6.4, 2.9), 1600, (0.55, 0.7, 1.0), 0.05, name="shafts", target=(0.4, 2.6, 0.4), spot=38)
+    bpy.data.objects["shafts"].data.energy = 650
     K.light("POINT", (-0.47, 4.02, 1.16), 45, (1.0, 0.6, 0.28), 0.03, name="desklamp")
     for x in (-1.3, 1.3):
         K.light("POINT", (x, 5.05, 1.95), 30, (1.0, 0.62, 0.3), 0.04, name="sconce_o")
     for x in (-1.0, 3.0):
         K.light("POINT", (x, -2.45, 2.05), 45, (1.0, 0.62, 0.3), 0.04, name="sconce_h")
     K.light("POINT", (0.3, 2.9, 2.25), 22, (1.0, 0.7, 0.4), 0.05, name="ceilinglamp")
-    K.light("AREA", (-0.4, -1.4, 2.62), 140, (0.55, 0.68, 1.0), (2.5, 1.0), name="hall_cool", target=(-0.4, -1.4, 0))
-    K.light("AREA", (1.0, 1.4, 2.62), 90, (0.55, 0.68, 1.0), (2.0, 1.5), name="office_cool", target=(1.0, 1.4, 0))
+    K.light("AREA", (-0.4, -1.4, 2.62), 70, (0.55, 0.68, 1.0), (2.5, 1.0), name="hall_cool", target=(-0.4, -1.4, 0))
+    K.light("AREA", (1.0, 1.4, 2.62), 45, (0.55, 0.68, 1.0), (2.0, 1.5), name="office_cool", target=(1.0, 1.4, 0))
     vf = Vector((-0.51, -0.86, 0))
-    K.three_point("vic", VC, vf, key=80, rim_col=(1.0, 0.12, 0.08), h=1.3)
-    K.three_point("ast_door", DOORWAY, (0, 1, 0), key=95, rim_col=(1.0, 0.15, 0.08))
-    K.three_point("ast_recep", RECEP, (-0.79, 0.61, 0), key=70, rim_col=(1.0, 0.6, 0.3))
-    K.three_point("ast_hero", HERO, (0, 1, 0), key=90, rim_col=(1.0, 0.2, 0.1))
-    K.three_point("ghost", GHOST, (0, -1, 0), key=40, rim_col=(0.4, 0.85, 1.0))
+    K.three_point("vic", VC, vf, key=45, rim_col=(1.0, 0.12, 0.08), h=1.3)
+    K.three_point("ast_door", DOORWAY, (0, 1, 0), key=55, rim_col=(1.0, 0.15, 0.08))
+    K.three_point("ast_recep", RECEP, (-0.79, 0.61, 0), key=40, rim_col=(1.0, 0.6, 0.3))
+    K.three_point("ast_hero", HERO, (0, 1, 0), key=50, rim_col=(1.0, 0.2, 0.1))
+    K.three_point("ghost", GHOST, (0, -1, 0), key=25, rim_col=(0.4, 0.85, 1.0))
 
     # ---- people (MPFB, CC0 assets)
     V = K.char("VIC", TAG)
@@ -596,8 +601,8 @@ def build(profile, fps):
     # ---- cameras: 19 shots, every one moving (Section 14 step 2)
     cs = K.cam_shot
     s = S("clock_open")
-    cs("clock_open", *s, [(0.0, (1.25, 0.34, 1.95), CLK), (0.6, (1.25, 1.5, 1.8), CLK - Vector((0, 0, 0.14))),
-                          (1.0, (1.22, 1.62, 1.79), CLK - Vector((0, 0, 0.16)))],
+    cs("clock_open", *s, [(0.0, (1.25, 0.34, 1.95), CLK), (0.6, (1.25, 1.65, 1.8), CLK - Vector((0, 0, 0.15))),
+                          (1.0, (1.22, 1.8, 1.79), CLK - Vector((0, 0, 0.16)))],
        lens=[(0.0, 100), (0.12, 100), (0.6, 35), (1.0, 34)], fstop=2.4, focus=CLK, whip_out=-80)
     s = S("badge")
     bob = [(u, (-1.1 + 0.01 * u, -1.98 + 0.33 * u, 1.62 + (0.012 if i % 2 else -0.012)), (-1.1, 0.0, 1.45))
@@ -612,18 +617,18 @@ def build(profile, fps):
     cs("ast_door", *s, [(0.0, (-0.98, 0.78, 0.66), (DC, -0.42, 1.1)), (1.0, (-1.02, 0.66, 0.64), (DC, -0.42, 1.12))],
        lens=(20, 20), fstop=2.8, focus=(DC, -0.42, 1.72), whip_in=-75, whip_out=-80)
     s = S("lock")
-    cs("lock", *s, [(0.0, (-0.52, -0.43, 1.13), (-0.69, -0.1, 1.12)), (1.0, (-0.57, -0.41, 1.12), (-0.71, -0.1, 1.12))],
-       lens=(85, 85), fstop=2.2, focus=[(0.0, (-0.6, -0.17, 1.12)), (0.45, (-0.6, -0.17, 1.12)), (0.75, (-0.73, -0.11, 1.12))],
+    cs("lock", *s, [(0.0, (-0.3, -0.66, 1.22), (-0.68, -0.12, 1.1)), (1.0, (-0.42, -0.6, 1.2), (-0.7, -0.12, 1.1))],
+       lens=(50, 55), fstop=2.8, focus=[(0.0, (-0.6, -0.17, 1.15)), (0.45, (-0.6, -0.17, 1.15)), (0.75, (-0.73, -0.11, 1.12))],
        whip_in=80)
     s = S("key_high")
     cs("key_high", *s, [(0.0, (0.05, 2.5, 2.35), KEYW), (1.0, (0.5, 2.3, 2.38), KEYW)], lens=(28, 30), fstop=4.0, focus=KEYW)
     s = S("key_macro")
+    KEYN = (Vector((0.5, 2.3, 2.38)) - KEYW).normalized()
     side = KEYN.cross(Vector((0, 0, 1))).normalized()
-    cs("key_macro", *s, [(0.0, KEYW + KEYN * 0.42 + Vector((0, 0, 0.08)), KEYW),
-                         (1.0, KEYW + KEYN * 0.36 + side * 0.03 + Vector((0, 0, 0.06)), KEYW)],
+    cs("key_macro", *s, [(0.0, KEYW + KEYN * 0.34, KEYW), (1.0, KEYW + KEYN * 0.30 + side * 0.035, KEYW)],
        lens=(85, 85), crash=(35, 85, 6), fstop=2.8, focus=KEYW, whip_out=80)
     s = S("ast_hero")
-    cs("ast_hero", *s, [(0.0, (0.32, -0.12, 0.62), (HERO.x, HERO.y, 1.12)), (1.0, (0.3, -0.3, 0.62), (HERO.x, HERO.y, 1.18))],
+    cs("ast_hero", *s, [(0.0, (0.34, -0.42, 0.62), (HERO.x, HERO.y, 1.12)), (1.0, (0.3, -0.62, 0.62), (HERO.x, HERO.y, 1.18))],
        lens=(20, 20), fstop=2.8, focus=(HERO.x, HERO.y + 0.1, 1.68), whip_in=-80)
     s = S("gunshot")
     fd = Vector((-0.79, 0.61, 0))
@@ -643,7 +648,7 @@ def build(profile, fps):
     cs("plan", *s, [(0.0, (-0.2, -0.75, 7.0), ("E", (0, 0, 0))), (1.0, (-0.25, -0.65, 7.0), ("E", (0, 0, 6)))],
        ortho=(5.7, 5.1), noise=0.5)
     s = S("threshold")
-    cs("threshold", *s, [(0.0, (-0.25, -1.8, 2.32), (DC, -0.32, 0.35)), (1.0, (-0.45, -1.5, 2.18), (DC, -0.3, 0.3))],
+    cs("threshold", *s, [(0.0, (-0.1, -1.95, 2.4), (DC, -0.32, 0.35)), (1.0, (-0.62, -1.3, 2.02), (DC, -0.28, 0.3))],
        lens=(24, 24), fstop=5.6, focus=(DC, -0.3, 0.2), whip_out=-80)
     s = S("tells_you")
     cs("tells_you", *s, [(0.0, (-0.35, 1.5, 1.55), (DC, -0.42, 1.42)), (1.0, (-0.8, 1.62, 1.55), (DC, -0.42, 1.42))],
@@ -652,20 +657,20 @@ def build(profile, fps):
     cs("wall_clock", *s, [(0.0, (0.35, 2.6, 1.55), CLK), (1.0, (0.55, 2.2, 1.62), CLK - Vector((0, 0, 0.05)))],
        lens=(50, 52), crash=(24, 50, 6), fstop=3.5, focus=CLK, whip_in=80)
     s = S("nine_ten")
-    cs("nine_ten", *s, [(0.0, (1.29, 0.4, 1.97), CLK + Vector((0, 0, 0.01))), (1.0, (1.22, 0.36, 1.95), CLK)],
+    cs("nine_ten", *s, [(0.0, (1.33, 0.42, 2.0), CLK + Vector((0.03, 0, 0.02))), (1.0, (1.19, 0.34, 1.93), CLK - Vector((0.02, 0, 0)))],
        lens=(85, 90), fstop=2.0, focus=[(0.0, CLK + Vector((-0.06, 0.05, 0))), (0.5, CLK + Vector((0, 0.06, 0)))])
     s = S("sightline")
     cs("sightline", *s, [(0.0, (0.1, -0.2, 7.0), ("E", (0, 0, 0))), (1.0, (0.12, -0.15, 7.0), ("E", (0, 0, -7)))],
        ortho=(3.9, 3.3), noise=0.5)
     s = S("ghost")
     gh = GHOST + Vector((0, 0, 1.7))
-    cs("ghost", *s, [(0.0, (0.1, 2.05, 1.55), gh), (1.0, (0.6, 2.15, 1.45), gh)], lens=(35, 38), fstop=2.8, focus=gh)
+    cs("ghost", *s, [(0.0, (-0.1, 1.85, 1.6), gh), (1.0, (0.75, 2.1, 1.4), gh)], lens=(35, 38), fstop=2.8, focus=gh)
     s = S("reveal")
     eyes = Vector((DC, -0.5, 1.74))
     cs("reveal", *s, [(0.0, (-1.05, 1.35, 1.64), eyes), (1.0, (-1.08, 0.24, 1.73), eyes)],
        lens=[(0.0, 50), (1.0, 85)], fstop=2.0, focus=eyes)
     s = S("clock_end")
-    cs("clock_end", *s, [(0.0, (1.22, 1.62, 1.79), CLK - Vector((0, 0, 0.16))), (0.75, (1.25, 0.5, 1.93), CLK),
+    cs("clock_end", *s, [(0.0, (1.22, 1.8, 1.79), CLK - Vector((0, 0, 0.16))), (0.75, (1.25, 0.5, 1.93), CLK),
                          (1.0, (1.25, 0.34, 1.95), CLK)],
        lens=[(0.0, 34), (0.35, 35), (0.8, 100), (1.0, 100)], fstop=2.4, focus=CLK)
 
@@ -674,19 +679,27 @@ def build(profile, fps):
     pova, handt, handaim = det_rig(DT, M)
     wallet, flap = build_badge(M, pova)
     t0 = S("badge")[0]
-    key_cam(wallet, [(t0, (0.1, -0.3, -0.42)), (t0 + 0.3, (-0.005, 0.03, -0.4)), (t0 + 0.9, (0.0, 0.05, -0.39))])
-    wallet.rotation_euler = (rad(-8), rad(10), rad(-6))
     for t, a in ((t0, 178), (t0 + 0.12, 178), (t0 + 0.38, 0)):
         flap.rotation_euler = (0, rad(-a), 0)
         flap.keyframe_insert("rotation_euler", index=1, frame=F(t))
-    key_cam(handt, [(t0, (0.19, -0.33, -0.42)), (t0 + 0.3, (0.095, -0.0, -0.41)), (t0 + 0.9, (0.1, 0.02, -0.4)),
-                    (1.7, (0.22, -0.4, -0.38)), (1.85, (0.13, -0.07, -0.5)), (2.1, (0.11, -0.02, -0.62)),
-                    (2.3, (0.3, -0.5, -0.3))])
-    key_cam(handaim, [(t0, (0.12, -0.2, -0.45)), (t0 + 0.3, (0.02, 0.06, -0.43)), (1.7, (0.2, -0.2, -0.45)),
-                      (1.85, (0.13, 0.12, -0.56)), (2.1, (0.11, 0.17, -0.68)), (2.3, (0.3, -0.3, -0.4))])
+    key_cam(handt, [(t0, (0.16, -0.3, -0.36)), (t0 + 0.3, (0.05, -0.075, -0.38)), (t0 + 0.9, (0.055, -0.06, -0.37)),
+                    (1.7, (0.2, -0.32, -0.3)), (1.85, (0.12, -0.08, -0.42)), (2.1, (0.1, -0.05, -0.5)),
+                    (2.3, (0.28, -0.45, -0.25))])
+    key_cam(handaim, [(t0, (0.1, -0.18, -0.4)), (t0 + 0.3, (-0.03, 0.05, -0.4)), (t0 + 0.9, (-0.025, 0.06, -0.39)),
+                      (1.7, (0.2, -0.15, -0.34)), (1.85, (0.12, 0.08, -0.46)), (2.1, (0.1, 0.11, -0.54)), (2.3, (0.28, -0.3, -0.3))])
+    # wallet held in the gloved hand: place it facing the lens at mid-shot, then bone-parent to the hand
+    sc.frame_set(F(t0 + 0.5))
+    K.upd()
+    hm = DT["arm"].matrix_world @ DT["arm"].pose.bones["hand_r"].matrix
+    cm = G_CAM("badge").matrix_world
+    palm = hm.translation + hm.col[1].xyz.normalized() * 0.06
+    rot = cm.to_3x3() @ Matrix.Rotation(rad(-14), 3, "X") @ Matrix.Rotation(rad(-8), 3, "Y")
+    wallet.matrix_world = Matrix.Translation(palm + cm.col[2].xyz.normalized() * 0.02 + cm.col[0].xyz.normalized() * -0.05) @ rot.to_4x4()
+    K.bone_parent(wallet, DT["arm"], "hand_r")
+    sc.frame_set(1)
     fb = bpy.data.objects["FOCUS_badge"]
     fb.animation_data_clear()
-    fb.parent, fb.location = pova, (0.0, 0.04, -0.4)
+    fb.parent, fb.location = wallet, (0, 0, 0)
     K.show(wallet, [(t0, 1.7)])
     for o in DT["meshes"]:
         if not o.hide_render:
@@ -714,7 +727,7 @@ def build(profile, fps):
     for i in range(3):
         rg = K.prim("T", (0.25, 0.012), (DC, -0.2, 1.2), (rad(90), 0, 0), M["ring"], name="pulse")
         t = 8.94 + i * 0.12
-        K.kscale(rg, [(1, 0.0), (F(t) - 1, 0.0), (F(t), 0.3), (F(t + 0.45), 3.2), (F(t + 0.46), 0.0)])
+        K.kscale(rg, [(1, 0.0), (F(t) - 1, 0.0), (F(t), 0.3), (F(t + 0.45), 3.2), (F(t + 0.45) + 1, 0.0)])
     # claimed route: dotted path from reception to the doorway, stops outside; red X on the threshold
     a0, a1 = Vector((0.42, -1.3, 0.012)), Vector((DC + 0.05, -0.6, 0.012))
     for i in range(11):
@@ -724,7 +737,7 @@ def build(profile, fps):
     K.pop(xm, 12.3, 13.2)
     # no forced entry: green checks on the lock and on the frame (hallway face)
     for loc in ((-0.73, -0.112, 1.165), (-0.605, -0.178, 1.17)):
-        ck = K.poly("check", K.check_pts(0.03), 0.004, M["neonG"], loc=loc, rot=(rad(90), 0, 0))
+        ck = K.poly("check", K.check_pts(0.055), 0.004, M["neonG"], loc=loc, rot=(rad(90), 0, 0))
         K.pop(ck, 4.35 + (0.25 if loc[0] > -0.7 else 0.0), 5.24)
     # sightline from the doorway to the clock is blocked by the wall
     eyeh, hit = Vector((DC, -0.42, 1.74)), Vector((0.45, -0.15, 1.86))
@@ -735,7 +748,7 @@ def build(profile, fps):
     K.show(beam, [(16.2, 17.36)])
     K.pop(xw, 16.7, 17.36)
     # ceilings out of the top-down plan shots
-    for o in E["ceil"] + [p for p in ceil_props if p]:
+    for o in E["ceil"] + [p for p in ceil_props if p] + [E["fog"]]:
         K.hide_during(o, [S("plan"), S("sightline")])
 
     # ---- captions, stopper, compositor
