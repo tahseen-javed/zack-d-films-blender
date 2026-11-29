@@ -9,9 +9,25 @@ on:
         description: space-separated Genesis 9 character names
         default: "Amala Fabrice Kat Laura Matt Ty Kin"
 jobs:
-  build:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    outputs:
+      list: ${{ steps.l.outputs.list }}
+    steps:
+      - id: l
+        env:
+          CHARS: ${{ inputs.chars }}
+        run: |
+          for c in $CHARS; do [[ "$c" =~ ^[A-Za-z]+$ ]] || { echo "bad name $c"; exit 1; }; done
+          echo "list=$(echo $CHARS | jq -Rc 'split(" ")')" >> "$GITHUB_OUTPUT"
+  build:  # one runner per character (parallel; also no importer cache between figures)
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        char: ${{ fromJSON(needs.plan.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
       - name: Private Daz assets
@@ -47,7 +63,7 @@ jobs:
           unzip -q /tmp/idaz.zip -d /tmp && mv /tmp/import_daz-version_5_3_0 "$A/import_daz"
       - name: Import characters + review renders
         env:
-          CHARS: ${{ inputs.chars }}
+          CHARS: ${{ matrix.char }}
         run: |
           mkdir -p out
           D="$PWD/daz/Content/data"; [ -d "$D/DAZ 3D" ] || ln -s "$D/Daz 3D" "$D/DAZ 3D"
@@ -79,7 +95,7 @@ jobs:
           ls -la out | head -40
       - uses: actions/upload-artifact@v4
         with:
-          name: daz-review
+          name: daz-review-${{ matrix.char }}
           path: |
             out/cast_sheet.png
             out/row_*.png
@@ -87,6 +103,26 @@ jobs:
             out/daz.log
       - uses: actions/upload-artifact@v4
         with:
-          name: daz-chars-encrypted
+          name: daz-chars-encrypted-${{ matrix.char }}
           path: out/daz_chars.7z
           retention-days: 1
+  sheet:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: daz-review-*
+          path: rows
+      - name: Cast sheet
+        run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          set -- $(ls rows/*/row_*.png)
+          args=(); for r in "$@"; do args+=(-i "$r"); done
+          if [ $# -gt 1 ]; then f="vstack=inputs=$#"; else f="null"; fi
+          ffmpeg -y -v error "${args[@]}" -filter_complex "$f" cast_sheet.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daz-cast-sheet
+          path: cast_sheet.png
