@@ -7,7 +7,7 @@ on:
     inputs:
       chars:
         description: space-separated Genesis 9 character names
-        default: "Amala Fabrice Kat Laura Matt Ty"
+        default: "Amala Fabrice Kat Laura Matt Ty Kin"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -52,9 +52,13 @@ jobs:
           mkdir -p out
           D="$PWD/daz/Content/data"; [ -d "$D/DAZ 3D" ] || ln -s "$D/Daz 3D" "$D/DAZ 3D"
           for c in $CHARS; do [[ "$c" =~ ^[A-Za-z]+$ ]] || { echo "bad name $c"; exit 1; }; done
-          "$BLENDER" -b --python-exit-code 1 -P kit/daz_chars.py -- "$PWD/daz/Content" out $CHARS > out/daz.log 2>&1 \
-            || { grep -E 'Error|error|Traceback' out/daz.log | tail -40; tail -80 out/daz.log; exit 1; }
-          grep -E 'CHAR|OBJS|EXPR|DONE' out/daz.log | cut -c1-400
+          # one Blender process per character: the importer caches assets, which made Ty come out as Matt
+          for c in $CHARS; do
+            "$BLENDER" -b --python-exit-code 1 -P kit/daz_chars.py -- "$PWD/daz/Content" out "$c" > "out/daz_$c.log" 2>&1 \
+              || { grep -E 'Error|error|Traceback' "out/daz_$c.log" | tail -40; tail -60 "out/daz_$c.log"; }
+            cat "out/daz_$c.log" >> out/daz.log
+          done
+          grep -E '^(CHAR|FIT|MESH|STRANDS|SHORTHAIR|EXPR|DAZ_CHARS_DONE)' out/daz.log | cut -c1-400
           python3 - <<'EOF'
           import glob, subprocess
           rows = []

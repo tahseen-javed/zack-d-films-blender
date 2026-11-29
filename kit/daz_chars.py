@@ -18,11 +18,20 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 CONTENT, OUT = argv[0], argv[1]
-WANT = argv[2:] or ["Amala", "Fabrice", "Kat", "Laura", "Matt", "Ty"]
+WANT = argv[2:] or ["Amala", "Fabrice", "Kat", "Laura", "Matt", "Ty", "Kin"]
 os.makedirs(OUT, exist_ok=True)
 for m in ("import_daz",):
     addon_utils.enable(m, default_set=True)
 from import_daz.settings import GS  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import daz_fit  # noqa: E402
+
+MALE = ("Fabrice", "Matt", "Ty")
+# hair colour (RGB tint for card hair, melanin for strand hair) per character
+HAIR = {"Amala": ((0.045, 0.028, 0.018), 0.9), "Kat": ((0.32, 0.11, 0.04), 0.45), "Laura": ((0.3, 0.19, 0.09), 0.5),
+        "Kin": ((0.05, 0.035, 0.025), 0.85), "Fabrice": ((0.015, 0.012, 0.01), 0.97), "Matt": ((0.06, 0.04, 0.025), 0.75),
+        "Ty": ((0.02, 0.015, 0.012), 0.92)}
 
 GS.contentDirs = [CONTENT]
 GS.mdlDirs, GS.cloudDirs = [], []
@@ -155,6 +164,14 @@ def fix_materials():
                     "base" if any(k in socks for k in ("color", "diffuse", "base")) or not socks else None)
             if kind and kind not in maps and "_sss" not in fn and "slw" not in fn:
                 maps[kind] = path
+        if any(k in low for k in ("hair", "bang", "cap")):  # Daz hair: classify by file name (NO_ normal, *T alpha)
+            hm = {}
+            for path in paths:
+                fn = os.path.basename(path).lower()
+                k = ("normal" if fn.startswith("no_") or "normal" in fn else
+                     "alpha" if "hairt" in fn or "opacity" in fn or "hair cap" in fn else "base")
+                hm.setdefault(k, path)
+            maps = hm
         if ("hair" in low or "cap" in low) and "base" not in maps:
             rest = [bpy.path.abspath(n.image.filepath) for n in nodes if n.type == "TEX_IMAGE" and n.image
                     and bpy.path.abspath(n.image.filepath) not in maps.values()]
@@ -246,69 +263,80 @@ for name in WANT:
                     coll.remove(b)
                 except Exception:
                     pass
-    preset = find(f"Characters/{name} for Genesis 9.duf") or find(f"Characters/**/{name}*G9*All MAT.duf")
+    preset = (find("Characters/EG Kin.duf") if name == "Kin" else find(f"Characters/{name} for Genesis 9.duf"))
     base = G9 + "Genesis 9.duf"
-    male = name in ("Fabrice", "Matt", "Ty")
-    hair = (find("Hair/**/G9 Base dForce Pixie Hair.duf") if male else find("Hair/**/Kin Hair*.duf"))
+    male = name in MALE
+    hair = (find("Hair/**/G9 Base dForce Pixie Hair.duf") if male else find("Hair/**/Kin Hair.duf"))
     shirt = find("Clothing/**/G9 Base Shirt.duf")
     shorts = find("Clothing/**/G9 Base Shorts.duf")
-    figure = preset if preset and "for Genesis 9" in preset else base
-    print("CHAR", name, os.path.basename(figure), flush=True)
-    r = bpy.ops.daz.easy_import_daz(filepath=figure, files=[{"name": os.path.basename(figure)}], directory=os.path.dirname(figure) + "/",
-                                    fitMeshes="MORPHED", useMergeRigs=True, useEliminateEmpties=True, useMergeMaterials=True,
-                                    useFacs=True, useFacsexpr=True)
-    body_rig = next((o for o in bpy.data.objects if o.type == "ARMATURE" and o.name.startswith(name)), None)         or next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    ctrl = daz_fit.char_controls(preset) if preset else {}
+    print("CHAR", name, os.path.basename(preset or "?"), ctrl, flush=True)
+
+    def imp(path, **kw):  # every figure unmorphed; the character shape is fitted afterwards (kit/daz_fit.py)
+        return bpy.ops.daz.easy_import_daz(filepath=path, files=[{"name": os.path.basename(path)}], directory=os.path.dirname(path) + "/",
+                                           fitMeshes="UNIQUE", useMergeRigs=False, useEliminateEmpties=True, **kw)
+    r = imp(base, useMergeMaterials=True, useFacs=True, useFacsexpr=True)
+    body_rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
     body_mesh = next((o for o in bpy.data.objects if o.type == "MESH" and o.parent == body_rig), None)
-    anatomy = [find(f"Anatomy/**/Genesis 9 {p}.duf") for p in ("Eyes", "Mouth", "Eyelashes", "Tear")] +         [find("Anatomy/**/G9 Eyebrows Card Style 01.duf")]
+    body_rig.name, body_mesh.name = name, name + " Body"
+    brows = find("Anatomy/**/EG Kin Eyebrows.duf") if name == "Kin" else find("Anatomy/**/G9 Eyebrows Card Style 01.duf")
+    anatomy = [find(f"Anatomy/**/Genesis 9 {p}.duf") for p in ("Eyes", "Mouth", "Eyelashes", "Tear")] + [brows]
     for part in [a for a in anatomy if a]:  # G9 eyes/mouth/lashes/tear/brows are separate figures
         for o in bpy.context.view_layer.objects:
             o.select_set(False)
         body_rig.select_set(True)
         bpy.context.view_layer.objects.active = body_rig
         try:
-            ra = bpy.ops.daz.easy_import_daz(filepath=part, files=[{"name": os.path.basename(part)}], directory=os.path.dirname(part) + "/",
-                                             fitMeshes="MORPHED", useMergeRigs=True, useEliminateEmpties=True, useTransferFace=True)
+            ra = imp(part, useTransferFace=True)
         except Exception as e:
             ra = str(e)[:150]
         print("ANAT", name, os.path.basename(part), ra, flush=True)
     char_meshes = [o for o in bpy.data.objects if o.type == "MESH"]
-    mat = find(f"Characters/**/{name} G9 All MAT.duf")
-    if mat and body_mesh:  # skin, eyes, lashes, brows textures (the figure preset carries shape only)
+    mats = ([preset, find("Anatomy/**/EG Kin Eyebrows !MAT.duf")] if name == "Kin" else
+            [find(f"Characters/**/{name} G9 All MAT.duf"), find(f"Characters/**/{name} G9 Eyes.duf"), find(f"Characters/**/{name} G9 Eyelashes.duf")])
+    for mat in [m for m in mats if m]:  # skin, eyes, lashes, brows textures (the figure preset carries shape only)
         for o in bpy.context.view_layer.objects:
             o.select_set(o in char_meshes)
         bpy.context.view_layer.objects.active = body_mesh
         try:
-            print("MAT", name, bpy.ops.daz.import_daz_materials(filepath=mat), flush=True)
-            for extra in (find(f"Characters/**/{name} G9 Eyes.duf"), find(f"Characters/**/{name} G9 Eyelashes.duf")):
-                if extra:
-                    print("MAT+", name, os.path.basename(extra), bpy.ops.daz.import_daz_materials(filepath=extra), flush=True)
+            print("MAT", name, os.path.basename(mat), bpy.ops.daz.import_daz_materials(filepath=mat), flush=True)
         except Exception as e:
             print("MATFAIL", name, str(e)[:200], flush=True)
     for wear in [hair, shirt, shorts]:  # wearables one by one onto the selected figure
-        if not wear or not body_rig:
+        if not wear:
             continue
         for o in bpy.context.view_layer.objects:
             o.select_set(False)
         body_rig.select_set(True)
         bpy.context.view_layer.objects.active = body_rig
         try:
-            rw = bpy.ops.daz.easy_import_daz(filepath=wear, files=[{"name": os.path.basename(wear)}], directory=os.path.dirname(wear) + "/",
-                                             fitMeshes="MORPHED", useMergeRigs=True, useEliminateEmpties=True, useTransferClothes=True,
-                                             useTransferHair=True)
+            rw = imp(wear, useTransferClothes=True, useTransferHair=True)
         except Exception as e:  # keep going; report what failed
             rw = str(e)[:200]
-        print("WEAR", name, os.path.basename(wear), rw, sorted(o.name for o in bpy.data.objects if o.type in ("MESH", "CURVES")), flush=True)
-    if body_rig:
-        for o in bpy.context.view_layer.objects:
-            o.select_set(o.type == "ARMATURE")
-        bpy.context.view_layer.objects.active = body_rig
-        try:
-            print("MERGE", name, bpy.ops.daz.merge_rigs(), flush=True)
-        except Exception as e:
-            print("MERGEFAIL", name, str(e)[:200], flush=True)
-    if preset and "All MAT" in preset:  # skin/eyes material preset for characters without a full preset
-        bpy.ops.daz.import_daz_materials(filepath=preset)
+        print("WEAR", name, os.path.basename(wear), rw, flush=True)
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            me = o.data
+            print("MESH", name, o.name, len(me.vertices), len(me.edges), len(me.polygons),
+                  len(me.shape_keys.key_blocks) if me.shape_keys else 0, flush=True)
+    fit = daz_fit.fit_character(ctrl, body_rig, body_mesh, CONTENT + "/data/Daz 3D/Genesis 9",
+                                log=lambda *a: print(*a, flush=True)) if ctrl else {"ok": False}
+    daz_fit.rebind(body_rig)
     fix_materials()
+    hc = HAIR.get(name, ((0.05, 0.035, 0.025), 0.8))
+    for o in list(bpy.data.objects):
+        low = o.name.lower()
+        if o.type != "MESH" or not any(k in low for k in ("hair", "pixie")):
+            continue
+        st = daz_fit.strands_to_hair(o, body_rig, hc[1]) if not len(o.data.polygons) else None
+        if st:
+            print("STRANDS", name, o.name, st, flush=True)
+            continue
+        daz_fit.hair_tint(o, hc[0])
+        if male and "cap" in low:
+            daz_fit.short_hair_gn(o, hc[1])
+            print("SHORTHAIR", name, o.name, flush=True)
+    print("FIT", name, fit, flush=True)
     imgs = [(im.name, im.filepath, os.path.exists(bpy.path.abspath(im.filepath)), tuple(im.size)) for im in bpy.data.images]
     print("IMAGES", name, len(imgs), "missing", sum(1 for i in imgs if not i[2]), imgs[:6], flush=True)
     if body_mesh:
@@ -352,5 +380,8 @@ for name in WANT:
     bpy.ops.render.render(write_still=True)
     bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/{name}.blend", compress=True)
     report[name] = {"objects": objs, "secs": round(time.time() - t0)}
-json.dump(report, open(f"{OUT}/report.json", "w"), indent=1)
+RP = f"{OUT}/report.json"  # one Blender process per character (no importer cache between figures): merge reports
+old = json.load(open(RP)) if os.path.exists(RP) else {}
+old.update(report)
+json.dump(old, open(RP, "w"), indent=1)
 print("DAZ_CHARS_DONE", flush=True)
