@@ -1,0 +1,154 @@
+"""Import Daz Genesis 9 characters with Diffeomorphic (headless), add FACS, render a review sheet per character.
+
+blender -b --python-exit-code 1 -P kit/daz_chars.py -- <content_dir> <out_dir> [char names...]
+
+Daz content is licensed (Standard EULA): only PNG previews may be published. The .blend that this script saves
+holds Daz geometry and must be encrypted before upload (see .github/workflows/dazkit.yml).
+"""
+import glob
+import json
+import math
+import os
+import sys
+import time
+
+import addon_utils
+import bpy
+from mathutils import Vector
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+CONTENT, OUT = argv[0], argv[1]
+WANT = argv[2:] or ["Amala", "Fabrice", "Kat", "Laura", "Matt", "Ty"]
+os.makedirs(OUT, exist_ok=True)
+for m in ("import_daz",):
+    addon_utils.enable(m, default_set=True)
+from import_daz.settings import GS  # noqa: E402
+
+GS.contentDirs = [CONTENT]
+GS.mdlDirs, GS.cloudDirs = [], []
+GS.silentMode = True
+GS.verbosity = 1
+GS.setRootPaths()
+G9 = CONTENT + "/People/Genesis 9/"
+
+
+def find(pattern):
+    r = sorted(glob.glob(G9 + pattern, recursive=True), key=len)
+    return r[0].replace("\\", "/") if r else None
+
+
+# expressions as FACS recipes (reference shorts: big readable acting)
+EXPR = {
+    "neutral": {},
+    "creepy_grin": {"MouthSmile": 1.0, "EyeWide": 0.7, "BrowInnerUp": 0.5, "CheekSquint": 0.3},
+    "pain_wince": {"EyeSquint": 1.0, "BrowDown": 0.9, "NoseSneer": 0.8, "MouthStretch": 0.7, "MouthFrown": 0.6, "JawOpen": 0.2},
+    "shock": {"EyeWide": 1.0, "BrowInnerUp": 1.0, "BrowOuterUp": 0.9, "JawOpen": 0.55, "MouthFunnel": 0.3},
+    "suspicious": {"EyeSquint": 0.6, "BrowDown": 0.5, "MouthPress": 0.6, "EyeLookOut": 0.6, "MouthSmile": 0.15},
+}
+
+
+def set_expr(rig, recipe):
+    keys = [k for k in rig.keys() if k.lower().startswith("facs_")]
+    for k in keys:
+        if isinstance(rig[k], float):
+            rig[k] = 0.0
+    n = 0
+    for k in keys:
+        low = k.lower()
+        for unit, v in recipe.items():
+            u = unit.lower()
+            if ("_" + u) in low and not any(x in low for x in ("counter", "ctrl")):
+                rig[k] = v
+                n += 1
+    rig.update_tag()
+    bpy.context.view_layer.update()
+    return n
+
+
+def setup_scene():
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 32
+    sc.cycles.use_denoising = True
+    sc.render.resolution_x, sc.render.resolution_y = 540, 960
+    sc.view_settings.view_transform = "AgX"
+    try:
+        sc.view_settings.look = "AgX - Medium High Contrast"
+    except TypeError:
+        pass
+    w = bpy.data.worlds.new("W")
+    if w.node_tree is None:
+        w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.12, 0.42, 0.62, 1)  # reference cyan/sky backdrop
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.6
+    sc.world = w
+    return sc
+
+
+def light(name, loc, energy, target, color=(1, 1, 1), size=1.2):
+    L = bpy.data.objects.new(name, bpy.data.lights.new(name, "AREA"))
+    L.data.energy, L.data.size, L.data.color = energy, size, color
+    L.location = loc
+    bpy.context.scene.collection.objects.link(L)
+    L.rotation_euler = (Vector(loc) - Vector(target)).to_track_quat("Z", "Y").to_euler()
+    return L
+
+
+report = {}
+for name in WANT:
+    t0 = time.time()
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    preset = find(f"Characters/{name} for Genesis 9.duf") or find(f"Characters/**/{name}*G9*All MAT.duf")
+    base = G9 + "Genesis 9.duf"
+    hair = find("Hair/**/G9 Base dForce Pixie Hair.duf")
+    shirt = find("Clothing/**/G9 Base Shirt.duf")
+    shorts = find("Clothing/**/G9 Base Shorts.duf")
+    files = [f for f in ([preset] if preset and "for Genesis 9" in preset else [base]) + [hair, shirt, shorts] if f]
+    print("CHAR", name, [os.path.basename(f) for f in files], flush=True)
+    r = bpy.ops.daz.easy_import_daz(files=[{"name": os.path.basename(f)} for f in files], directory=os.path.dirname(files[0]) + "/",
+                                    filepath=files[0], fitMeshes="MORPHED", useMergeRigs=True, useEliminateEmpties=True,
+                                    useMergeMaterials=True, useFacs=True, useFacsexpr=True, useTransferClothes=True,
+                                    useTransferHair=True)
+    if preset and "All MAT" in preset:  # skin/eyes material preset for characters without a full preset
+        bpy.ops.daz.import_daz_materials(filepath=preset)
+    objs = {o.name: o.type for o in bpy.data.objects}
+    print("OBJS", name, objs, flush=True)
+    rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    if not rig:
+        report[name] = "no rig"
+        continue
+    sc = setup_scene()
+    head = rig.pose.bones.get("head")
+    hp = rig.matrix_world @ head.head if head else Vector((0, 0, 1.6))
+    cam = bpy.data.objects.new("CAM", bpy.data.cameras.new("CAM"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    light("key", hp + Vector((-1.0, -1.3, 0.6)), 300, hp)
+    light("rim", hp + Vector((1.0, 1.0, 0.5)), 500, hp, (0.6, 0.85, 1.0))
+    light("fill", hp + Vector((1.3, -1.0, -0.2)), 80, hp)
+    cam.data.dof.use_dof = True
+    cam.data.dof.aperture_fstop = 2.8
+    shots = []
+    for ex, recipe in EXPR.items():
+        n = set_expr(rig, recipe)
+        cam.data.lens = 85
+        cam.location = hp + Vector((0, -0.85, 0.03))
+        cam.rotation_euler = (math.radians(90), 0, 0)
+        cam.data.dof.focus_distance = 0.85
+        sc.render.filepath = f"{OUT}/{name}_{ex}.png"
+        bpy.ops.render.render(write_still=True)
+        shots.append(sc.render.filepath)
+        print("EXPR", name, ex, "units", n, flush=True)
+    set_expr(rig, EXPR["creepy_grin"])
+    cam.data.lens = 35
+    cam.location = hp + Vector((0, -3.0, -0.65))
+    cam.rotation_euler = (math.radians(90), 0, 0)
+    cam.data.dof.focus_distance = 3.0
+    sc.render.filepath = f"{OUT}/{name}_body.png"
+    bpy.ops.render.render(write_still=True)
+    bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/{name}.blend", compress=True)
+    report[name] = {"objects": objs, "secs": round(time.time() - t0)}
+json.dump(report, open(f"{OUT}/report.json", "w"), indent=1)
+print("DAZ_CHARS_DONE", flush=True)
