@@ -1,0 +1,16 @@
+{
+ "id": "CONTENT-20261130-0001",
+ "version": "v1",
+ "title": "02 - Sharks Older Than Trees",
+ "type": "B explainer (REFERENCE_12)",
+ "voice": "am_fenrir",
+ "speed": 0.94,
+ "trim_silence": true,
+ "whisper_model": "small.en",
+ "lufs": -14,
+ "duration_s": 35,
+ "chunks": 40,
+ "hook_text": "SHARKS BEAT EVERY TREE",
+ "shots": [],
+ "sfx": []
+}
