@@ -247,7 +247,7 @@ The user wants videos "exact same" as the 12 reference shorts in `public/Zack D 
 (a) Where things live. All Daz content lives in the PRIVATE repo tahseen-javed/dush-fable-assets:
    - `Content/` is the unpacked DIM library: Genesis 9 Starter Essentials (6 characters: Amala, Fabrice, Kat, Laura, Matt, Ty) plus free items (EG Kin character, Kin Hair, dForce Angie Jeans Outfit, Kin Poses, Be Seated poses).
    - `archives/<zip>/` holds original zips split into 95 MB parts, with a SHA256 file: Genesis 8 F/M Starter Essentials, Pavilion Walkway, Blender_West_Park, Blender_Secret_Garden, Blender_Secret_Underground. Rebuild a zip with `cat part* > x.zip` and check the SHA256.
-   - Local working clone: `E:\Moved_from_C\Downloads\zack_out\DazLib` (sparse; archives are not checked out).
+   - There is no permanent local copy; the laptop disk is small. To add items, clone the repo with `--filter=blob:none --sparse` into `zack_out/DazLib`, add, push, check HEAD, then delete the clone and the source zips.
 (b) Adding new free items:
    - The user is logged in to daz3d.com in Chrome (account email kept private).
    - Add $0 items to the cart and place the order only when the total shows $0.00. The saved billing address is the user's.
