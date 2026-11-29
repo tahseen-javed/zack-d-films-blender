@@ -20,6 +20,9 @@ jobs:
           repository: tahseen-javed/dush-fable-assets
           ssh-key: ${{ secrets.ASSETS_DEPLOY_KEY }}
           path: daz
+          sparse-checkout: |
+            Content
+          sparse-checkout-cone-mode: true
       - id: bcache
         uses: actions/cache@v4
         with:
