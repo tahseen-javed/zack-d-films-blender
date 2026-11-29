@@ -6,10 +6,10 @@ on:
     inputs:
       cast:
         description: "Cast file under kit/"
-        default: cast_v2.json
+        default: cast_v3.json
       tag:
         description: "Release tag for the .blend"
-        default: kit-chars-v2
+        default: kit-chars-v3
 
 permissions:
   contents: write
