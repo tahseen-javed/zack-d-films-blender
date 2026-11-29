@@ -258,3 +258,11 @@ The user wants videos "exact same" as the 12 reference shorts in `public/Zack D 
 (c) Runners: dazkit.yml / produce read the repo with the ASSETS_DEPLOY_KEY secret. Diffeomorphic import_daz 5.3.0 (GPL) is downloaded from GitHub at run time. Import with fitMeshes="MORPHED" (no Daz Studio needed). On Linux, link `data/DAZ 3D` to `data/Daz 3D` because some products use the other case.
 (d) Expressions: Genesis 9 FACS (285 controls on the rig, `facs_*`). Recipes are in kit/daz_chars.py (creepy_grin, pain_wince, shock, suspicious).
 (e) Never use Daz content with AI tools. Final MP4 and PNG files are fine to publish. Any .blend that contains Daz content must be encrypted (15.12).
+15.14 3-SECOND HOOK RULE (user, 2026-11-30, every video; overrides 15.5 for 0-3 s only):
+- The first 3 seconds must make the viewer stop instantly. Spend the strongest image of the video there: the hero subject is already in motion at frame 0, there is an impossible or contradictory visual, and a macro or scale reveal happens by 2 s.
+- Show a full HOOK TEXT from frame 0 to 3.0 s:
+  - Wording: 3-6 punchy words that add tension or contradiction, not a copy of the first spoken line. Example: "SHARKS BEAT EVERY TREE".
+  - Style: bold DejaVu Sans Bold in ALL CAPS, white with 1-2 yellow keyword words, thick black outline plus hard shadow, about 90-110 px.
+  - Position: upper third (14-24% from the top), never over the subject's face.
+- At 3.0 s it pops off with a quick scale-out and a whoosh. After that, only the normal 15.4 captions remain.
+- QC: frames at 0.0/0.5/1.0/2.0/3.0 s must show the hook text plus a moving hero subject.
