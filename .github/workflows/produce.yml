@@ -11,7 +11,7 @@ on:
       profile:
         description: "Render profile from profiles.json"
         type: choice
-        options: [quality30, draft, quality, fast]
+        options: [quality30, final16, draft, quality, fast]
         default: quality30
       release:
         description: "Publish the final MP4 as a GitHub Release"
