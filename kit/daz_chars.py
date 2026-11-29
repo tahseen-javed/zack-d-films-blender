@@ -27,7 +27,6 @@ from import_daz.settings import GS  # noqa: E402
 GS.contentDirs = [CONTENT]
 GS.mdlDirs, GS.cloudDirs = [], []
 GS.silentMode = True
-GS.caseSensitivePaths = False
 GS.verbosity = 1
 GS.setRootPaths()
 G9 = CONTENT + "/People/Genesis 9/"
