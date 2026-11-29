@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/blender" && tar -xf ~/blender-dl/b.tar.xz -C "$RUNNER_TEMP/blender" --strip-components=1
           echo "BLENDER=$RUNNER_TEMP/blender/blender" >> "$GITHUB_ENV"
-          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full libxi6 libxkbcommon0 libsm6 libgl1 >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full ffmpeg libxi6 libxkbcommon0 libsm6 libgl1 >/dev/null
           A=~/.config/blender/5.3/scripts/addons && mkdir -p "$A"
           curl -fsSL https://github.com/Diffeomorphic/import_daz/archive/refs/tags/version_5_3_0.zip -o /tmp/idaz.zip
           unzip -q /tmp/idaz.zip -d /tmp && mv /tmp/import_daz-version_5_3_0 "$A/import_daz"
@@ -47,6 +47,7 @@ jobs:
           CHARS: ${{ inputs.chars }}
         run: |
           mkdir -p out
+          D="$PWD/daz/Content/data"; [ -d "$D/DAZ 3D" ] || ln -s "$D/Daz 3D" "$D/DAZ 3D"
           for c in $CHARS; do [[ "$c" =~ ^[A-Za-z]+$ ]] || { echo "bad name $c"; exit 1; }; done
           "$BLENDER" -b --python-exit-code 1 -P kit/daz_chars.py -- "$PWD/daz/Content" out $CHARS > out/daz.log 2>&1 \
             || { grep -E 'Error|error|Traceback' out/daz.log | tail -40; tail -80 out/daz.log; exit 1; }

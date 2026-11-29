@@ -102,15 +102,29 @@ for name in WANT:
         bpy.data.objects.remove(o, do_unlink=True)
     preset = find(f"Characters/{name} for Genesis 9.duf") or find(f"Characters/**/{name}*G9*All MAT.duf")
     base = G9 + "Genesis 9.duf"
-    hair = find("Hair/**/G9 Base dForce Pixie Hair.duf")
+    hair = find("Hair/**/Kin Hair*.duf") or find("Hair/**/G9 Base dForce Pixie Hair.duf")
     shirt = find("Clothing/**/G9 Base Shirt.duf")
     shorts = find("Clothing/**/G9 Base Shorts.duf")
-    files = [f for f in ([preset] if preset and "for Genesis 9" in preset else [base]) + [hair, shirt, shorts] if f]
-    print("CHAR", name, [os.path.basename(f) for f in files], flush=True)
-    r = bpy.ops.daz.easy_import_daz(files=[{"name": os.path.basename(f)} for f in files], directory=os.path.dirname(files[0]) + "/",
-                                    filepath=files[0], fitMeshes="MORPHED", useMergeRigs=True, useEliminateEmpties=True,
-                                    useMergeMaterials=True, useFacs=True, useFacsexpr=True, useTransferClothes=True,
-                                    useTransferHair=True)
+    figure = preset if preset and "for Genesis 9" in preset else base
+    print("CHAR", name, os.path.basename(figure), flush=True)
+    r = bpy.ops.daz.easy_import_daz(filepath=figure, files=[{"name": os.path.basename(figure)}], directory=os.path.dirname(figure) + "/",
+                                    fitMeshes="MORPHED", useMergeRigs=True, useEliminateEmpties=True, useMergeMaterials=True,
+                                    useFacs=True, useFacsexpr=True)
+    body_rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    for wear in [hair, shirt, shorts]:  # wearables one by one onto the selected figure
+        if not wear or not body_rig:
+            continue
+        for o in bpy.context.view_layer.objects:
+            o.select_set(False)
+        body_rig.select_set(True)
+        bpy.context.view_layer.objects.active = body_rig
+        try:
+            rw = bpy.ops.daz.easy_import_daz(filepath=wear, files=[{"name": os.path.basename(wear)}], directory=os.path.dirname(wear) + "/",
+                                             fitMeshes="MORPHED", useMergeRigs=True, useEliminateEmpties=True, useTransferClothes=True,
+                                             useTransferHair=True)
+        except Exception as e:  # keep going; report what failed
+            rw = str(e)[:200]
+        print("WEAR", name, os.path.basename(wear), rw, sorted(o.name for o in bpy.data.objects if o.type in ("MESH", "CURVES")), flush=True)
     if preset and "All MAT" in preset:  # skin/eyes material preset for characters without a full preset
         bpy.ops.daz.import_daz_materials(filepath=preset)
     objs = {o.name: o.type for o in bpy.data.objects}
