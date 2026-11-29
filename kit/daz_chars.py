@@ -101,6 +101,11 @@ SUFFIX = {"base": ("_D_", "_Diffuse", "_diffuse", "_BaseColor", "_Base_Color", "
           "normal": ("_NM_", "_Normal", "_normal", "_N_", "_NM."),
           "alpha": ("_O_", "_Opacity", "_opacity", "_Alpha", "_alpha", "_Trans", "_O.", "_Op_", "_T_"),
           "sss": ("_SSS_", "_SSS.")}
+TEXB = CONTENT + "/Runtime/Textures/DAZ/Characters/Genesis9/Base/"
+EYE_TEX = [TEXB + "Eyes/G9_Eyes03_D.jpg", TEXB + "Eyes/G9_Eyes03_NM.jpg"]
+LASH_TEX = TEXB + "Eyelashes/Genesis9_Eyelashes01_C.jpg"
+BROW_TEX = {"base": TEXB + "Eyebrows/AlbedoVariation02_Medium_Thick.jpg", "alpha": TEXB + "Eyebrows/OpacityCutout02_Thick.jpg",
+            "normal": TEXB + "Eyebrows/NormalMap02_Thick.jpg"}
 CLEAR = ("cornea", "moisture", "tear", "occlusion", "eyemoist", "refraction")
 SKIN = ("skin", "head", "body", "arms", "legs", "face", "lips", "ears", "torso", "mouth", "gums", "nails")
 
@@ -136,6 +141,26 @@ def fix_materials():
         paths = [bpy.path.abspath(n.image.filepath) for n in nodes if n.type == "TEX_IMAGE" and n.image]
         low = m.name.lower()
         maps = sibling_maps(paths)
+        for n in nodes:  # what each texture fed in the importer's graph
+            if n.type != "TEX_IMAGE" or not n.image:
+                continue
+            path = bpy.path.abspath(n.image.filepath)
+            fn = os.path.basename(path).lower()
+            socks = " ".join(l.to_socket.name.lower() for o in n.outputs for l in o.links)
+            kind = ("alpha" if any(k in socks for k in ("alpha", "opacity", "cutout")) or fn.split(".")[0].endswith("t")
+                    or "trans" in fn or "opacity" in fn else
+                    "normal" if "normal" in socks or fn.startswith("no_") or "normal" in fn or "_nm" in fn else
+                    "rough" if "rough" in socks or "_r_" in fn else
+                    "base" if any(k in socks for k in ("color", "diffuse", "base")) or not socks else None)
+            if kind and kind not in maps and "_sss" not in fn and "slw" not in fn:
+                maps[kind] = path
+        if not maps:  # G9 eyes/lashes/brows: Daz shader lost their maps; use the shipped Genesis 9 textures
+            if low.startswith("eye left") or low.startswith("eye right") or "iris" in low or "sclera" in low:
+                maps = {"base": EYE_TEX[0], "normal": EYE_TEX[1]}
+            elif "eyelash" in low:
+                maps = {"alpha": LASH_TEX}
+            elif "eyebrow" in low:
+                maps = dict(BROW_TEX)
         print("MATDBG", m.name, [os.path.basename(x) for x in paths][:4], {k: os.path.basename(v) for k, v in maps.items()}, flush=True)
         for n in list(nodes):
             nodes.remove(n)
@@ -173,6 +198,8 @@ def fix_materials():
             nmap.inputs["Strength"].default_value = 0.6
             links.new(nm.outputs["Color"], nmap.inputs["Color"])
             links.new(nmap.outputs["Normal"], bs.inputs["Normal"])
+        if "eyelash" in low and not b:
+            bs.inputs["Base Color"].default_value = (0.015, 0.01, 0.008, 1)
         a = img("alpha", True)
         if a:
             links.new(a.outputs["Color"], bs.inputs["Alpha"])
@@ -235,6 +262,9 @@ for name in WANT:
         bpy.context.view_layer.objects.active = body_mesh
         try:
             print("MAT", name, bpy.ops.daz.import_daz_materials(filepath=mat), flush=True)
+            for extra in (find(f"Characters/**/{name} G9 Eyes.duf"), find(f"Characters/**/{name} G9 Eyelashes.duf")):
+                if extra:
+                    print("MAT+", name, os.path.basename(extra), bpy.ops.daz.import_daz_materials(filepath=extra), flush=True)
         except Exception as e:
             print("MATFAIL", name, str(e)[:200], flush=True)
     for wear in [hair, shirt, shorts]:  # wearables one by one onto the selected figure
