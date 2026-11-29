@@ -632,6 +632,7 @@ def build(profile, fps):
     cs("gunshot", *s, [(0.0, ots, (DC, -0.12, 1.25)), (1.0, ots + fd * 0.12, (DC, -0.12, 1.2))],
        lens=(40, 42), fstop=3.2, focus=(DC, -0.12, 1.2), shake=(8.96,))
     s = S("phone")
+    sc.frame_set(F(9.95))
     K.upd()
     PW = phone.matrix_world.translation.copy()
     PN = phone.matrix_world.col[2].xyz.normalized()
@@ -668,6 +669,7 @@ def build(profile, fps):
                          (1.0, (1.25, 0.34, 1.95), CLK)],
        lens=[(0.0, 34), (0.35, 35), (0.8, 100), (1.0, 100)], fstop=2.4, focus=CLK)
 
+    sc.frame_set(1)
     # ---- first-person arm + badge (needs the badge/door cameras)
     pova, handt, handaim = det_rig(DT, M)
     wallet, flap = build_badge(M, pova)

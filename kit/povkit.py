@@ -114,11 +114,11 @@ def check_pts(s=1.0):
 
 def x_pts(s=1.0, w=0.16):
     pts = []
-    for a in range(4):
+    for a in range(4):  # CCW: arm outer corners, then the inner corner before the next arm
         c, sn = math.cos(rad(45 + 90 * a)), math.sin(rad(45 + 90 * a))
-        for px, py in ((w / 2, w / 2), (0.5, w / 2), (0.5, -w / 2)):
+        for px, py in ((0.5, -w / 2), (0.5, w / 2), (w / 2, w / 2)):
             pts.append(((px * c - py * sn) * s, (px * sn + py * c) * s))
-    return pts[1:] + pts[:1]
+    return pts
 
 
 # ---------------------------------------------------------------- materials
@@ -201,7 +201,7 @@ def phmat(aid, scale=1.0, tint=None, rough_mul=None):
         src = b.inputs["Base Color"].links[0].from_socket
         vm = nt.nodes.new("ShaderNodeVectorMath")
         vm.operation = "MULTIPLY"
-        vm.inputs[1].default_value = tint
+        vm.inputs[1].default_value = tuple(tint)[:3]
         nt.links.new(src, vm.inputs[0])
         nt.links.new(vm.outputs[0], b.inputs["Base Color"])
     return m
