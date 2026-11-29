@@ -10,6 +10,7 @@ The user's earlier permanent decisions stay in force wherever the master prompt 
 4. **Assembly:** every pixel is a Blender render; parallel chunks are joined and mixed with FFmpeg in Actions (`produce.yml`). The Blender-VSE-final-render line in Section 8 is not implemented; captions and stopper text are still Blender text objects.
 5. **Before each video:** state the estimated time and the token budget (100k–200k, hard max 200k) in one line, then continue without asking. Final files go to `C:\Users\Hp Pro Book\Documents\Dush Fable 3D Blender videos`.
 6. **Voice:** Kokoro `am_michael`, American English, calm but energetic (permanent).
+7. **Section 14 (added 2026-11-29, end of this file) wins over items 1-2 above where they differ:** 30 fps always (never 60); 45-60 s format (a shorter script is built as-is and reported as "script too short for this format"); EEVEE look rules; MPFB humans; every shot moves. Renders still run on GitHub Actions.
 See also SKILL.md and STYLE.md in this repo.
 
 ---
@@ -128,3 +129,102 @@ After each video, in Roman Urdu: file path, duration, tier used, hook type, pale
 9. Never expose internal steps in chat.
 10. If something still fails after 3 retries, deliver the best version and state the issue.
 11. BLENDER ONLY: every video is built and rendered in Blender. Never switch to three.js, HTML, canvas, PIL, stock footage or AI video, even if Blender is slow or a step fails. Fix it in Blender or report the blocker.
+
+## SECTION 14 - PERMANENT CORRECTIONS (from Video 01 review)
+(Added 2026-11-29 from the user's Video 01 review. Where this section conflicts with an earlier one, this section wins. Applies to every future video. User rated Video 01 v1 5/10; repeating any mistake below means the video is rejected.)
+
+VIDEO 01 REVIEW + PERMANENT CORRECTIONS
+
+STEP 0 - SAVE THIS PERMANENTLY
+Append this entire message to the END of CLAUDE.md as "SECTION 14 - PERMANENT CORRECTIONS (from Video 01 review)". Do not delete or shorten any earlier section. Where this section conflicts with an earlier one, this section wins. Apply it to every future video. Then rebuild Video 01 (Step 5). Voice is fine: keep the existing narration audio and word timings exactly as they are.
+
+STEP 1 - WHAT WENT WRONG IN VIDEO 01 (compared frame by frame with the reference sample)
+Reference sample: about 60 s, 29.97 fps, average motion score about 18 (method in Step 4). Video 01: 20.9 s, 60 fps, average motion score about 9, with near-zero seconds at 1-2 s, 12-13 s and 17 s.
+
+CAMERA (the biggest problem)
+C1. Static shots. 0.6-3.4 s (door), 10.5-13.2 s (floor plan) and 16.2-18.1 s (clipboard) barely move. The sample never holds still: every shot pushes, drifts, whips or lunges.
+C2. Weak first-person POV. At 0.6-2.2 s the hand is a dark blurry blob at the bottom edge, no sleeve, and the badge is an abstract neon star. The sample shows a sharp gloved hand and white sleeve entering from lower right, holding a real badge wallet about 40 cm from the lens.
+C3. Blocked or clipped frames. 3.4-3.9 s the door slab fills about 60% of the frame with a huge blurred doorknob; 3.9-5.2 s the camera is wedged in the door gap and the jamb blocks about 40% of the frame.
+C4. Subjects too small. The victim is a tiny shape in the doorway shot (2.4-3.2 s); the wall clock at 14-15 s is a small circle on an empty wall; the plan is far away.
+C5. Unmotivated edge crop. 0.6-3.4 s a green-shirt character is cut in half by the right edge.
+C6. No angle variety. Almost every shot is eye level and straight on. Missing: low-angle hero, over the shoulder, subject leaning into the lens, whip pans, crash zooms, orbit, dolly through doors.
+C7. Lens and focus. Generic focal length everywhere; depth of field focuses on the wrong plane (blurred giant doorknob in front, subject soft).
+C8. Only hard cuts. No motion-matched transitions; the sample hides cuts inside camera moves.
+C9. Fake top-down. The plan (10.5-13.2 s, 18-19 s) is tilted perspective, almost empty: grey boxes on a flat teal background, no furniture, no characters, no path.
+
+LOOK AND WORLD
+L1. Monotone red. Walls, floor and ceiling are all maroon and red, so red annotations and red caption keywords disappear and the frame is muddy. The sample uses a cool blue base with warm amber practical lights (complementary contrast).
+L2. Flat lighting. No key or rim separation on characters, weak practical glow. The sample has clear key, rim, bloom and reflections.
+S1. Empty sets. Blank walls, a box desk, a bookshelf that reads as a striped texture, almost no props, no bevels. The sample's apartment is fully dressed (appliances, rug patterns, lamps, plants, trim).
+CH1. Toy characters. The assistant is a mannequin (cylinder limbs, ball hands, stub legs); the victim is an unreadable pink blob. The sample has believable human proportions, faces and clothes.
+
+STORYTELLING ON SCREEN
+A1. Unclear annotations. The green star does not read as a badge; the same red "no" sign is used for two different meanings; circles float around unclear objects; the "key in his pocket" shot (6.2-7.2 s) is unreadable.
+H1. Hook fails. In the first 4 s there is no clear role prop, the crisis (body) is tiny and appears late, and there is no obstacle or impossible detail. Conditions (b), (c) and (d) of the hook formula fail.
+T1. Stopper text unreadable. Pink text with pink outline on a red wall, overlapping the door top. Timing (0-3.9 s) was correct.
+T2. Captions. Smaller than the sample, red keywords on red backgrounds, and captions cover the subject (for example "THE ONLY KEY" over the desk).
+P1. Clues not shown. "Called police from the hallway, never went inside" needs a clear plan with the hallway, the assistant figure and a path that stops at the doorway. The reveal has no punch shot on the suspect.
+TECH1. 60 fps was used. CLAUDE.md requires 30 fps; 60 fps doubles render time on this PC.
+TECH2. Length 20.9 s. This format needs 45-60 s (about 110-150 words). If a script is shorter than about 40 s of narration, do not stretch it: build it, and report "script too short for this format" in one line.
+
+KEEP (these worked): first and last frame both on the clock (good loop), the ghost silhouette idea, the green and red logic, using a top-down plan, stopper text timing.
+
+STEP 2 - PERMANENT CAMERA RULES (Blender implementation)
+2.1 RIG: every shot camera is parented to an Empty named CAM_RIG_<shot>. Keyframe the rig for moves; add handheld life with F-Curve Noise modifiers on the camera: rotation 0.6-1.2 degrees, location 0.5-1.5 cm, scale 8-15 frames. Sensor 36 mm, Sensor Fit Auto. Clip Start 0.01 m.
+2.2 LENS TABLE:
+- POV and room shots: 18-24 mm, camera height 1.60-1.65 m.
+- Low-angle hero: 18-24 mm, camera height 0.4-0.8 m, tilt up 15-25 degrees, subject 0.6-1.0 m from the lens leaning toward it.
+- Medium and over-the-shoulder: 35-50 mm.
+- Macro inserts (eye, teeth, lock, key, clock hands, wound lines): 85-100 mm, 10-40 cm from the subject.
+- Top-down plan: ORTHOGRAPHIC camera at exactly 90 degrees, never tilted.
+2.3 DEPTH OF FIELD: on for every shot except the top-down plan. Focus Object = an Empty placed on the subject's eyes or the hero prop. F-stop 1.4-2.8 for macro and close-ups, 2.8-4 for medium, 5.6 or more for wide. The subject must always be the sharpest thing in frame.
+2.4 EVERY SHOT MOVES: no static hold longer than 6 frames. Each shot starts already in motion. Move types:
+- POV walk: forward 0.4-0.8 m per second plus head bob (1.5 cm vertical, about 2 Hz).
+- Push-in: 10-20% closer over the shot, ease in and out.
+- Crash zoom on reveals: focal 24 to 50 mm over 5-7 frames.
+- Whip pan: 70-110 degrees yaw over 5-7 frames, motion blur on (shutter 0.5-1.0), hide the cut inside the blur.
+- Arc or orbit: 15-30 degrees around the subject.
+- Macro slide: 2-4 cm slide plus a rack focus.
+- Top-down: slow 5-10 degree rotation plus a slight zoom.
+- Lunge: the subject (dog, suspect, object) moves toward the lens.
+2.5 VARIETY PER VIDEO: use at least 7 of these 10 shot types: POV hands, macro, top-down, low-angle hero, over-the-shoulder, high angle, whip pan, crash zoom, dolly through a door or keyhole, orbit. No two consecutive shots with the same size AND angle.
+2.6 TRANSITIONS: at least 60% motion-matched (whip pan, push through a door or keyhole, match cut on shape or color, rack focus, fly-through); at most 40% hard cuts.
+2.7 NO CLIPPING OR BLOCKING: the camera stays at least 15 cm from every surface unless it is a planned foreground frame. Foreground frames sit only at the edges, are blurred and darker, and cover at most 25% of the frame. Never place the camera inside a door gap or behind a jamb.
+2.8 COMPOSITION (9:16): focal point (eyes or hero prop) at 30-45% from the top, in the central vertical band. Medium shots: subject fills at least 45% of the frame height; close-ups at least 70%; macro props at least 50% of the width. No character cut by a frame edge unless it is an over-the-shoulder shot. Keep the bottom 22-30% (caption band), the top 10% and the right 12% (Shorts buttons) free of key details.
+2.9 POV HANDS: build a proper first-person arm rig parented to the camera: sleeve, glove or skin hand with five fingers, entering from lower right or lower left, filling 20-35% of the frame, the held prop 35-45 cm from the lens and in sharp focus. Never a blurred blob.
+
+STEP 3 - PERMANENT LOOK, WORLD AND STORY RULES
+3.1 COLOR: two-tone palette every time: dominant base hue (about 60% of the frame), complementary accent from practical lights (about 25%), neutrals (about 15%). Walls, floor and ceiling never share one hue; floors and ceilings are darker or desaturated versions. Annotation colors must differ from the dominant background hue by at least 60 degrees on the color wheel; if a palette is red-heavy, walls become desaturated and red is used only for accents.
+3.2 LIGHTING: three-point light on every character (key area light at 45 degrees, rim light from behind at 2-3 times the key and colored, fill at 20-30% of the key). Visible practical lamps with emission. A Poly Haven HDRI at low strength for reflections. Subtle world volume fog (density 0.002-0.01) for light shafts.
+3.3 EEVEE (Blender 4.2+ and 5.x): raytracing on, high shadow resolution, soft shadows, motion blur on. Bloom no longer exists in EEVEE settings: add a compositor Glare node set to Bloom. AgX view transform with the Medium High Contrast look. The subject is the brightest area of the frame.
+3.4 SETS: real-world scale (door 2.1 m, desk 0.75 m, ceiling 2.7 m). Every room is fully dressed: at least 30 props, three depth layers (foreground, midground, background), baseboards, door trim, wall art, rugs with patterns, plants, lamps, clutter. Bevel modifier (0.5-1 cm) on all hard-surface objects; no default primitives visible. PBR textures and models from Poly Haven through the MCP (free). Hero props are modeled in high detail (clock with numerals and moving hands, badge in a leather wallet, a key with teeth).
+3.5 CHARACTERS: install and use MPFB (MakeHuman Plugin for Blender, free, CC0 assets, Blender 4.2+) for every human: realistic proportions, skin, eyes, eyebrows, hair, clothes, standard rig. Pose with intent (holding a phone, pointing, sweating, leaning in); faces show emotion. No mannequin or toy bodies. The victim is dressed, in a readable pose, face turned away or softly lit, with a red outline, no blood. Save each character as an asset and reuse it so the look never drifts between shots.
+3.6 ANNOTATIONS: glow outlines are built on the real object (inverted-hull outline: Solidify with flipped normals plus an emission material, strength 8-20, picked up by bloom). One meaning per symbol, used consistently: green outline = clue; red outline = victim or danger; neon question mark = unknown; crossed speaker = no sound; green check on an intact lock and frame = no forced entry; translucent ghost = what might have happened. An annotated object fills at least 15% of the frame. Never float a symbol without its object.
+3.7 HOOK (0-4 s), stricter: by 2.5 s the viewer must see the crisis clearly at medium size (victim, threat or impossible object), not a tiny shape in the distance. The role prop must be instantly recognizable on a phone screen. Spend the best camera move of the video in the hook.
+3.8 STOPPER TEXT: white or yellow fill, 10-12 px black stroke, plus a 60% black rounded backing; 80-100 px font height at 1080 width; inside the top 12-22% of the frame; never over a face or the hero prop; shown 0-4 s.
+3.9 CAPTIONS: 70-84 px, white fill, 8 px black stroke, soft drop shadow, 1-3 words per caption, centered at 76-80% of the frame height. Keywords may be green or yellow; red keywords are allowed only on cool or dark backgrounds. If a caption would cover the subject, recompose the shot so the subject sits higher; never shrink or move the caption.
+3.10 EVERY CLUE GETS A VISUAL: each spoken clue has its own 1-2 s shot that explains it on mute. Plans must show the rooms, the doorway, the character figure and the path (dotted line stopping at the doorway with a red X when someone "never went inside").
+3.11 REVEAL SHOT: slow push-in from medium to extreme close-up on the suspect, eyes shift, sweat bead, colored rim light, then a match cut to the opening image for the loop.
+3.12 PACING: shots 0.8-1.8 s, none longer than 2.0 s.
+3.13 FRAME RATE: 30 fps always. Never 60.
+
+STEP 4 - NEW QC GATES (add to Section 10; fix and recheck until all pass)
+[ ] Motion score: run
+ffmpeg -i final.mp4 -vf "fps=10,scale=270:-1,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=motion.txt" -f null -
+then average YAVG per second. Target an overall average of at least 14; any second below 6 means that shot must get more camera or subject motion. (Sample: about 18. Video 01: about 9.)
+[ ] Contact sheet at 4 fps: no blocked frames, no clipping, no edge-cropped characters, no repeated size plus angle back to back, subject always sharp.
+[ ] At least 7 of the 10 shot types used; at least 60% motion-matched transitions; no shot over 2.0 s.
+[ ] Every room has at least 30 props and a two-tone palette; annotation hues contrast with the background.
+[ ] Every human is an MPFB character with a face, hands and clothes.
+[ ] Hook check: crisis clearly visible at medium size by 2.5 s; role prop readable; stopper text and captions pass the contrast rules.
+[ ] 30 fps; duration matches the narration; if narration is under 40 s, say so in the report.
+[ ] REFERENCE MATCH: keep reference/Sample.mp4 in the project. Extract reference frames for each shot type (POV hand with badge, low-angle hero, macro insert, top-down plan, phone takeover). Before the final render, take an MCP viewport screenshot of each shot and compare it with the nearest reference frame for subject size, camera height, lens feel, light contrast and prop density. Fix until it is comparable.
+
+STEP 5 - REBUILD VIDEO 01 NOW
+Keep the script, narration audio and word timings unchanged. Rebuild every visual following Steps 2 and 3 of this section: new MPFB characters (detective hands, businessman victim, assistant), a fully dressed office and hallway, two-tone palette (not monotone red), a real badge wallet, a detailed wall clock stopped at 9:10, a true top-down plan with the hallway and the assistant's path, and a reveal push-in on the assistant before the loop back to the clock. Suggested hook: 0.0 s macro on the clock as the second hand stops with a red flash, crash zoom out; 0.6 s POV gloved hand flips open the badge wallet with a green glow; 1.6 s POV pushes the office door open and dollies in to the victim at the desk with a red outline at medium size; 3.0 s whip pan to the assistant in the doorway, low angle, nervous, red rim light. Render at 30 fps, run every QC gate, save as final/01 - Script 1 - The Stopped Clock v2.mp4, and report in Roman Urdu: file path, duration, motion score average, shot types used, and any remaining limitation.
+
+### 14.1 HOW THESE RULES ARE APPLIED IN THIS REPO (Claude's implementation notes)
+- Renders stay on GitHub Actions (laptop 0 load). EEVEE is used when the runner can run it (software OpenGL); otherwise Cycles CPU with the same look rules (AgX Medium High Contrast, compositor Glare bloom, motion blur on), stated in one line in the report.
+- MCP viewport screenshots need the live Blender MCP. When it is not connected, the REFERENCE MATCH gate uses draft renders from draft.yml compared side by side with reference frames from Sample.mp4.
+- Drafts are reviewed as motion (short low-res clips plus a 4 fps contact sheet and the motion score), never as stills only.
+- Precedence note items 1-2 (60 fps, 20-35 s default) are replaced by 3.13 (30 fps) and TECH2 (45-60 s format; a shorter script is built as-is and reported as too short).
