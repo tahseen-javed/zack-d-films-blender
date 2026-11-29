@@ -135,6 +135,7 @@ def fix_materials():
         paths = [bpy.path.abspath(n.image.filepath) for n in nodes if n.type == "TEX_IMAGE" and n.image]
         low = m.name.lower()
         maps = sibling_maps(paths)
+        print("MATDBG", m.name, [os.path.basename(x) for x in paths][:4], {k: os.path.basename(v) for k, v in maps.items()}, flush=True)
         for n in list(nodes):
             nodes.remove(n)
         out = nodes.new("ShaderNodeOutputMaterial")
@@ -193,6 +194,13 @@ for name in WANT:
     t0 = time.time()
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
+    for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.armatures, bpy.data.node_groups):
+        for b in list(coll):
+            if b.users == 0 or coll is bpy.data.materials or coll is bpy.data.images:
+                try:
+                    coll.remove(b)
+                except Exception:
+                    pass
     preset = find(f"Characters/{name} for Genesis 9.duf") or find(f"Characters/**/{name}*G9*All MAT.duf")
     base = G9 + "Genesis 9.duf"
     male = name in ("Fabrice", "Matt", "Ty")
