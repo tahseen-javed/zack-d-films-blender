@@ -10,6 +10,7 @@ import json
 import math
 import re
 import os
+import urllib.parse
 import sys
 import time
 
@@ -81,6 +82,7 @@ def setup_scene():
     sc.cycles.device = "CPU"
     sc.cycles.samples = 32
     sc.cycles.use_denoising = True
+    sc.cycles.transparent_max_bounces = 64  # layered hair cards (bangs) went black at the default 8
     sc.render.resolution_x, sc.render.resolution_y = 540, 960
     sc.view_settings.view_transform = "AgX"
     try:
@@ -145,7 +147,6 @@ DUF_MAPS = {}  # surface name -> {kind: texture} read straight from material pre
 
 
 def duf_maps(paths):
-    import urllib.parse
     out = {}
     for path in paths:
         try:
@@ -176,6 +177,24 @@ def duf_maps(paths):
             for g in m.get("groups", []) or []:
                 if found:
                     out[g.lower()] = found
+        anim = {}  # "All MAT" presets set textures as channel overrides: #materials/Head:?diffuse/image_file
+        for an in daz_fit.load(path).get("scene", {}).get("animations", []):
+            u = urllib.parse.unquote(an.get("url", ""))
+            k = (an.get("keys") or [[0, None]])[0][1]
+            if not (u.endswith("/image_file") and "#materials/" in u and isinstance(k, str) and k):
+                continue
+            g, ch = u.split("#materials/")[1].split(":")[0].lower(), u.split("?", 1)[-1].lower()
+            kind = ("base" if ch.startswith("diffuse/") else "alpha" if "cutout opacity" in ch else
+                    "normal" if "normal map" in ch and "detail" not in ch else "dnormal" if "detail normal" in ch else
+                    "rough" if "lobe 1 roughness" in ch or "glossy roughness" in ch else None)
+            if kind:
+                anim.setdefault(g, {})[kind] = CONTENT + urllib.parse.unquote(k)
+        for g, f in anim.items():
+            if "dnormal" in f:
+                f.setdefault("normal", f.pop("dnormal"))
+            f = {k: v for k, v in f.items() if os.path.exists(v)}
+            if f:
+                out.setdefault(g, {}).update(f)
     print("DUFMAPS", {k: {kk: os.path.basename(vv) for kk, vv in v.items()} for k, v in out.items()}, flush=True)
     return out
 
@@ -338,6 +357,21 @@ for name in WANT:
             ra = str(e)[:150]
         print("ANAT", name, os.path.basename(part), ra, flush=True)
     char_meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    uvf = CONTENT + "/data/Daz 3D/Genesis 9/Base/UV Sets/Daz 3D/Base/Base Multi UDIM.dsf"
+    if os.path.exists(uvf):  # every G9 skin preset uses Multi UDIM; the base figure loads another set
+        for o in bpy.context.view_layer.objects:
+            o.select_set(o is body_mesh)
+        bpy.context.view_layer.objects.active = body_mesh
+        try:
+            before = {u.name for u in body_mesh.data.uv_layers}
+            print("UV", name, bpy.ops.daz.load_uv(filepath=uvf), flush=True)
+            new = [u for u in body_mesh.data.uv_layers if u.name not in before] or                   [u for u in body_mesh.data.uv_layers if "multi" in u.name.lower()]
+            if new:
+                body_mesh.data.uv_layers.active = new[0]
+                new[0].active_render = True
+            print("UVS", name, [(u.name, u.active_render) for u in body_mesh.data.uv_layers], flush=True)
+        except Exception as e:
+            print("UVFAIL", name, str(e)[:200], flush=True)
     mats = ([preset, find("Anatomy/**/EG Kin Eyebrows !MAT.duf")] if name == "Kin" else
             [find(f"Characters/**/{name} G9 All MAT.duf"), find(f"Characters/**/{name} G9 Eyes.duf"), find(f"Characters/**/{name} G9 Eyelashes.duf")])
     for mat in [m for m in mats if m]:  # skin, eyes, lashes, brows textures (the figure preset carries shape only)
@@ -427,6 +461,19 @@ for name in WANT:
     cam.data.dof.focus_distance = 3.0
     sc.render.filepath = f"{OUT}/{name}_body.png"
     bpy.ops.render.render(write_still=True)
+    pose = find("Poses/**/KP - Base Pose 05 Standing.duf")  # body-motion check: a Kin Pose on the fitted rig
+    if pose:
+        for o in bpy.context.view_layer.objects:
+            o.select_set(o is rig)
+        bpy.context.view_layer.objects.active = rig
+        try:
+            print("POSE", name, bpy.ops.daz.import_pose(filepath=pose, files=[{"name": os.path.basename(pose)}],
+                                                         directory=os.path.dirname(pose) + "/"), flush=True)
+            bpy.context.view_layer.update()
+            sc.render.filepath = f"{OUT}/{name}_pose.png"
+            bpy.ops.render.render(write_still=True)
+        except Exception as e:
+            print("POSEFAIL", name, str(e)[:200], flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/{name}.blend", compress=True)
     report[name] = {"objects": objs, "secs": round(time.time() - t0)}
 RP = f"{OUT}/report.json"  # one Blender process per character (no importer cache between figures): merge reports

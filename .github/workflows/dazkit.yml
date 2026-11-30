@@ -79,9 +79,10 @@ jobs:
           import glob, subprocess
           rows = []
           for c in sorted({p.split('/')[-1].split('_')[0] for p in glob.glob('out/*_neutral.png')}):
-              ims = [f'out/{c}_{e}.png' for e in ('neutral','creepy_grin','pain_wince','shock','suspicious','body')]
+              ims = [f'out/{c}_{e}.png' for e in ('neutral','creepy_grin','pain_wince','shock','suspicious','body','pose')]
+              ims = [i for i in ims if __import__('os').path.exists(i)]
               subprocess.run(['ffmpeg','-y','-v','error',*sum([['-i',i] for i in ims],[]),'-filter_complex',
-                              f'hstack=inputs={len(ims)},scale=1620:-2',f'out/row_{c}.png'],check=True)
+                              f'hstack=inputs={len(ims)},scale={270*len(ims)}:-2',f'out/row_{c}.png'],check=True)
               rows.append(f'out/row_{c}.png')
           if rows:
               subprocess.run(['ffmpeg','-y','-v','error',*sum([['-i',r] for r in rows],[]),'-filter_complex',
@@ -117,7 +118,7 @@ jobs:
           path: rows
       - name: Cast sheet
         run: |
-          sudo apt-get install -y -qq ffmpeg >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           set -- $(ls rows/*/row_*.png)
           args=(); for r in "$@"; do args+=(-i "$r"); done
           if [ $# -gt 1 ]; then f="vstack=inputs=$#"; else f="null"; fi
