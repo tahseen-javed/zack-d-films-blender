@@ -651,13 +651,15 @@ def storm_world(M):
             pole.keyframe_insert("rotation_euler", frame=max(1, F(t + i * 0.3)))
         poles.append(pole)
     lan = K.prim("B", (0.09, 0.09, 0.14), DUR + Vector((0.6, 6.0, 1.3)), m=M["lantern"], name="lantern")
-    K.light("POINT", DUR + Vector((0.6, 5.8, 1.5)), 140, (1.0, 0.55, 0.22), size=0.08, name="lantern_l")
+    K.light("POINT", DUR + Vector((0.6, 5.8, 1.5)), 260, (1.0, 0.55, 0.22), size=0.08, name="lantern_l")
+    K.light("AREA", DUR + Vector((-4, -2, 7)), 900, (0.55, 0.72, 1.0), size=(4, 14), name="dur_moonkey", target=DUR + Vector((0, 0, 0.8)))
+    K.light("SPOT", DUR + Vector((6, 0, 3)), 1500, (0.4, 0.75, 1.0), size=0.2, name="dur_rim", target=DUR + Vector((0, 0, 1.2)), spot=70)
     K.light("POINT", DUR + Vector((-0.6, -6.0, 1.4)), 70, (1.0, 0.55, 0.22), size=0.08, name="lantern_l2")
     K.prim("B", (0.08, 0.08, 0.12), DUR + Vector((-0.6, -6.0, 1.25)), m=M["lantern"], name="lantern2")
     del lan
     # fleet: 10 more boats crossing in the dark, each with a lantern and a squad (instances)
     sq = squad(M)
-    fleet = []
+    fleet, fleet_dash = [], []
     for i in range(10):
         p = ST + Vector((-34 + (i % 5) * 17 + RNG.uniform(-3, 3), -18 + (i // 5) * 22 + RNG.uniform(-4, 4), 0))
         b = hull(f"fleet{i}", 18.3, 2.5, 0.75, M["hull_night"], p + Vector((0, 0, 0.42)), rz=90 + RNG.uniform(-12, 12), fullness=7, flat=0.35)
@@ -669,8 +671,8 @@ def storm_world(M):
         bob(b, 0.03, 0.8, 0.05, i)
         fleet.append(b)
         # crossing paths: cyan dashes from the near shore to the far shore
-        dashed(M["cyan"], (p.x, p.y - 12, 0), (p.x + RNG.uniform(-3, 3), p.y + 16, 0), n=12, w=0.35, z=0.25)
-    return {"durham": dh, "men": men, "poles": poles}
+        fleet_dash.extend(dashed(M["cyan"], (p.x, p.y - 12, 0), (p.x + RNG.uniform(-3, 3), p.y + 16, 0), n=12, w=0.35, z=0.25))
+    return {"durham": dh, "men": men, "poles": poles, "dash": fleet_dash}
 
 
 def build(profile, fps):
@@ -712,7 +714,7 @@ def build(profile, fps):
          "p_brown": K.mat("p_brown", (0.3, 0.15, 0.06), 0.3, coat=0.6), "p_sky": K.mat("p_sky", (0.35, 0.65, 0.95), 0.3, coat=0.6),
          "paper": K.mat("paper", (0.92, 0.86, 0.7), 0.8), "ink": K.mat("ink", (0.06, 0.04, 0.03), 0.6),
          "cyan": K.emis("cyan", (0.2, 0.9, 1.0), 6.0), "red": K.emis("redx", (1.0, 0.08, 0.05), 8.0),
-         "water_sun": K.mat("water_sun", (0.04, 0.12, 0.16), 0.06), "water_night": K.mat("water_night", (0.008, 0.016, 0.024), 0.08),
+         "water_sun": K.mat("water_sun", (0.04, 0.12, 0.16), 0.16), "water_night": K.mat("water_night", (0.008, 0.016, 0.024), 0.08),
          "ice": K.mat("ice", (0.72, 0.84, 0.92), 0.35, coat=0.4), "snow": K.mat("snow", (0.92, 0.9, 0.95), 0.7),
          "snow_night": K.mat("snow_night", (0.32, 0.36, 0.45), 0.8), "pine": K.mat("pine", (0.04, 0.08, 0.06), 0.8),
          "pine_night": K.mat("pine_night", (0.01, 0.015, 0.02), 0.9), "cloud": K.emis("cloud", (1.0, 0.62, 0.45), 1.6),
@@ -729,9 +731,9 @@ def build(profile, fps):
     # ---- lights: golden sunrise (painting), cold night (storm)
     sun = K.link(bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")))
     sun.data.energy, sun.data.angle, sun.data.color = 4.0, rad(3), (1.0, 0.62, 0.32)
-    sun.rotation_euler = (rad(84), 0, rad(180))  # low, from behind the boat toward the studio
+    sun.rotation_euler = (rad(85), 0, rad(208))  # low, behind the boat, 28 deg off-axis
     moon = K.link(bpy.data.objects.new("moon", bpy.data.lights.new("moon", "SUN")))
-    moon.data.energy, moon.data.color = 0.35, (0.55, 0.7, 1.0)
+    moon.data.energy, moon.data.color = 0.9, (0.55, 0.7, 1.0)
     moon.rotation_euler = (rad(40), rad(20), rad(40))
     K.light("AREA", BOAT + Vector((3, -8, 5)), 1600, (1.0, 0.8, 0.62), size=4, name="paint_key", target=BOAT + Vector((0, 0, 1.4)))
 
@@ -744,7 +746,7 @@ def build(profile, fps):
     gen = K.char("VIC", TAG)
     dress(gen, M, M["coat_blue"])
     ga = place(gen, BOAT + Vector((1.7, 0.0, 0.95)), 90, general)
-    hat_on(ga, M, cloak=True)
+    hat_on(ga, M)
     crew.append(ga)
     fb = K.char("DET", TAG)
     dress(fb, M, M["coat_brown"])
@@ -801,13 +803,14 @@ def build(profile, fps):
         K.pop(stu[k], S("years")[0] + (0.15 if k == "tag1" else 0.55), S("years")[1])
 
     # ---- storm-world graphics
-    ct = tag("CHRISTMAS NIGHT\nDEC 25, 1776", DUR + Vector((-2.6, -6.0, 3.2)), 0, M, size=0.22)
+    Mn = dict(M, paper=K.emis("paper_night", (0.95, 0.88, 0.7), 1.4))
+    ct = tag("CHRISTMAS NIGHT\nDEC 25, 1776", DUR + Vector((-3.2, -9.0, 2.6)), 0, Mn, size=0.32)
     K.pop(ct, W[33]["t0"] - 0.1, S("storm")[1])
     dim_root = K.empty("dim60", DUR + Vector((1.9, 0, 1.25)))
     bar = K.prim("B", (0.05, 9.15, 0.05), (0, 0, 0), m=M["cyan"], name="dimbar", parent=dim_root)
     for s_ in (-1, 1):
         K.poly("dimhead", [(0, 0.5), (-0.25, 0), (0.25, 0)], 0.05, M["cyan"], loc=(0, s_ * 9.15, 0), rot=(rad(90), 0, rad(0 if s_ > 0 else 180)), parent=dim_root)
-    lab = K.text3d("60 FT", 0.9, M["cyan"], (0.4, 0, 0.9), (rad(90), 0, rad(90)), parent=dim_root, extrude=0.03)
+    lab = K.text3d("60 FT", 1.1, M["cyan"], (0.4, 6.0, 0.9), (rad(90), 0, rad(90)), parent=dim_root, extrude=0.03)
     t0d, t1d = S("durham")
     K.kscale(dim_root, [(1, 0.0), (F(t0d), 0.0), (F(t0d) + 1, 0.001)])
     bar.scale = (1, 0.0, 1)
@@ -816,8 +819,10 @@ def build(profile, fps):
     bar.keyframe_insert("scale", frame=F(W[56]["t0"]))
     K.kscale(dim_root, [(F(t0d) + 2, 1.0), (F(t1d) - 1, 1.0), (F(t1d), 0.0)])
     K.pop(lab, W[56]["t0"], t1d)
-    st = tag("ABOUT 2,400 SOLDIERS", ST + Vector((0, 6, 7)), 0, M, size=0.9)
+    st = tag("ABOUT 2,400 SOLDIERS", ST + Vector((0, -4, 12)), 0, Mn, size=1.7)
     st.rotation_euler = (rad(-60), 0, 0)
+    for o in sw["dash"]:
+        K.show(o, spans("fleet"))
     K.pop(st, W[60]["t0"] - 0.1, S("fleet")[1])
 
     # ---- snow / sleet: storm world everywhere, painting world only during the brush swap (masked)
@@ -842,26 +847,26 @@ def build(profile, fps):
 
     # ---- the brush that paints sunrise over the storm (swap shot)
     a_, b_ = S("swap")
-    brush = K.empty("bigbrush", BOAT + Vector((-6, -4.0, 1.6)))
-    K.prim("C", (0.05, 0.05, 1.3), (0, 0, 1.4), m=M["wood_dark"], parent=brush, name="handle", verts=12)
-    K.prim("C", (0.07, 0.07, 0.12), (0, 0, 0.05), m=M["brass"], parent=brush, name="ferrule", verts=12)
-    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.075, radius2=0.02, depth=0.4, location=(0, 0, -0.25), rotation=(rad(180), 0, 0))
+    brush = K.empty("bigbrush", BOAT + Vector((-1.4, -5.6, 1.15)))
+    K.prim("C", (0.022, 0.022, 0.42), (0, 0, 0.56), m=M["wood_dark"], parent=brush, name="handle", verts=12)
+    K.prim("C", (0.032, 0.032, 0.07), (0, 0, 0.08), m=M["brass"], parent=brush, name="ferrule", verts=12)
+    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.045, radius2=0.012, depth=0.2, location=(0, 0, -0.1), rotation=(rad(180), 0, 0))
     br = bpy.context.object
     br.parent = brush
-    br.location = (0, 0, -0.25)
+    br.location = (0, 0, -0.08)
     br.data.materials.append(M["p_gold"])
     brush.rotation_euler = (0, rad(-25), 0)
-    stroke = K.prim("B", (6.0, 0.02, 0.18), BOAT + Vector((-6, -3.9, 1.2)), m=K.emis("stroke", (1.0, 0.62, 0.25), 4.0), name="stroke")
-    xs = [(-6.5, a_), (6.5, b_ - 0.2)]
+    stroke = K.prim("B", (1.3, 0.005, 0.02), BOAT + Vector((-1.4, -5.55, 0.97)), m=K.emis("stroke", (1.0, 0.62, 0.25), 3.0), name="stroke")
+    xs = [(-1.5, a_), (1.2, b_ - 0.2)]
     for x, t in xs:
         brush.location.x = x
         brush.keyframe_insert("location", frame=F(t))
     stroke.scale = (0.0, 1, 1)
-    stroke.location.x = BOAT.x - 6.5
+    stroke.location.x = BOAT.x - 1.5
     stroke.keyframe_insert("scale", frame=F(a_))
     stroke.keyframe_insert("location", frame=F(a_))
     stroke.scale = (1.0, 1, 1)
-    stroke.location.x = BOAT.x
+    stroke.location.x = BOAT.x - 0.15
     stroke.keyframe_insert("scale", frame=F(b_ - 0.2))
     stroke.keyframe_insert("location", frame=F(b_ - 0.2))
     for o in (brush, stroke):
@@ -884,9 +889,9 @@ def build(profile, fps):
     for i in range(7):
         u = i / 6
         t = a_ + u * (b_ - 0.2 - a_)
-        bx = -6.5 + 13.0 * u
-        thk.append((F(t), bx / math.sqrt(bx * bx + 16.0) * 0.98))
-        nk.append((F(t), bx / 4.0))
+        bx = -1.5 + 2.7 * u + 0.1
+        thk.append((F(t), bx / math.sqrt(bx * bx + 6.25) * 0.98))
+        nk.append((F(t), bx / 2.5))
     thk.append((F(b_), 1.0))
     key_val(nt, "TH", thk, "LINEAR")
     key_val(nt_sw, "KX", nk, "LINEAR")
@@ -902,10 +907,10 @@ def build(profile, fps):
     # ---------------------------------------------------------------- cameras
     gh = K.bone_world(ga, "head")
     a, b = S("legend")  # HOOK: inside the painting at the general + flag, fly backwards through the canvas into the studio
-    K.cam_shot("legend", a, b, [(0.0, BOAT + Vector((0.6, -3.0, 2.3)), gh + Vector((-0.6, 0, 0.3))),
-                                (0.35, BOAT + Vector((0.2, -7.5, 2.4)), gh + Vector((-0.8, 0, 0.6))),
+    K.cam_shot("legend", a, b, [(0.0, BOAT + Vector((3.0, -3.4, 1.1)), gh + Vector((-1.3, 0, 0.9))),
+                                (0.35, BOAT + Vector((1.2, -7.5, 2.2)), gh + Vector((-1.0, 0, 0.7))),
                                 (0.62, Vector((0.0, 3.0, 2.45)), Vector((0, 16, 2.0))),
-                                (1.0, Vector((0.6, -3.6, 2.0)), Vector((0, 4, 2.4)))], lens=(26, 20), fstop=4.0,
+                                (1.0, Vector((0.6, -3.6, 2.0)), Vector((0, 4, 2.4)))], lens=(28, 20), fstop=4.0,
                focus=[(0.0, gh), (0.6, Vector((0, 4.0, 2.4)))], noise=1.0)
     a, b = S("years")
     K.cam_shot("years", a, b, [(0.0, Vector((-3.9, 1.0, 2.2)), Vector((-2.4, 3.7, 3.3))),
@@ -922,7 +927,7 @@ def build(profile, fps):
     a, b = S("storm")
     K.cam_shot("storm", a, b, [(0.0, DUR + Vector((-5.0, -16, 5.5)), DUR + Vector((0, 20, 16))),
                                (0.45, DUR + Vector((-4.2, -14.5, 3.6)), DUR + Vector((0, 0, 1.5))),
-                               (1.0, DUR + Vector((-3.6, -11.5, 2.2)), DUR + Vector((0, -2, 1.2)))], lens=(24, 28), fstop=4.0,
+                               (1.0, DUR + Vector((-4.2, -12.5, 2.0)), DUR + Vector((0, -5, 1.0)))], lens=(24, 30), fstop=4.0,
                focus=[(0.0, DUR + Vector((-2.6, -6, 3.2))), (0.6, DUR + Vector((0, -5, 1.2)))], noise=1.3)
     a, b = S("ice")
     bow = DUR + Vector((0, 9.2, 0.2))
@@ -955,13 +960,13 @@ def build(profile, fps):
                                (1.0, ST + Vector((6, -24, 34)), ST + Vector((2, 2, 0)))], lens=(24, 28), fstop=11, noise=0.5,
                focus=ST, whip_in=70)
     a, b = S("swap")
-    K.cam_shot("swap", a, b, [(0.0, BOAT + Vector((-1.2, -8.2, 1.9)), BOAT + Vector((0, 0, 1.6))),
-                              (1.0, BOAT + Vector((0.6, -7.0, 1.8)), BOAT + Vector((0.4, 0, 1.7)))], lens=(24, 28), fstop=4.0,
+    K.cam_shot("swap", a, b, [(0.0, BOAT + Vector((-0.4, -8.3, 1.8)), BOAT + Vector((-0.2, 0, 1.6))),
+                              (1.0, BOAT + Vector((0.1, -7.6, 1.85)), BOAT + Vector((0.1, 0, 1.7)))], lens=(24, 26), fstop=4.0,
                focus=BOAT + Vector((0.5, 0, 1.5)), whip_in=-75)
     a, b = S("loop")
     K.cam_shot("loop", a, b, [(0.0, Vector((-0.8, -3.8, 2.0)), Vector((0, 4, 2.4))),
                               (0.4, Vector((0.0, 2.8, 2.45)), Vector((0, 16, 2.1))),
-                              (1.0, BOAT + Vector((0.6, -3.0, 2.3)), gh + Vector((-0.6, 0, 0.3)))], lens=(20, 26), fstop=4.0,
+                              (1.0, BOAT + Vector((3.0, -3.4, 1.1)), gh + Vector((-1.3, 0, 0.9)))], lens=(20, 28), fstop=4.0,
                focus=[(0.0, Vector((0, 4, 2.4))), (0.5, gh)], whip_in=70)
 
     cap = K.captions_ref(sc, W, D, proj.get("hook_text", "3 LIES IN\nONE PAINTING"), ("3", "LIES"), 3.0)
