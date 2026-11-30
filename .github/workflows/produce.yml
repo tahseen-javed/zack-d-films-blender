@@ -65,7 +65,8 @@ jobs:
             # locked narration (user approved the voice): reuse it exactly, never regenerate
             cp "$P/narration.wav" out/narration.wav && cp "$P/words.json" out/words.json
           else
-          python scripts/voice_kokoro.py "$P/script.txt" out/narration.wav \
+          S="$P/speech.txt"; [ -f "$S" ] || S="$P/script.txt"  # speech.txt = TTS-only spelling of numbers; captions use script.txt
+          python scripts/voice_kokoro.py "$S" out/narration.wav \
             --voice "$(jq -r '.voice // "am_fenrir"' $P/project.json)" \
             --speed "$(jq -r '.speed // 0.94' $P/project.json)"             $([ "$(jq -r '.trim_silence // false' $P/project.json)" = "true" ] && echo --trim)
           python scripts/word_timing.py out/narration.wav out/words.json \
