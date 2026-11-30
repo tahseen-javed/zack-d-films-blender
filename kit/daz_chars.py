@@ -344,7 +344,7 @@ for name in WANT:
     body_rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
     body_mesh = next((o for o in bpy.data.objects if o.type == "MESH" and o.parent == body_rig), None)
     body_rig.name, body_mesh.name = name, name + " Body"
-    brows = find("Anatomy/**/EG Kin Eyebrows.duf") if name == "Kin" else find("Anatomy/**/G9 Eyebrows Card Style 01.duf")
+    brows = find("Anatomy/**/G9 Eyebrows Card Style 01.duf")  # EG Kin Eyebrows is a full-figure shell (black patches)
     anatomy = [find(f"Anatomy/**/Genesis 9 {p}.duf") for p in ("Eyes", "Mouth", "Eyelashes", "Tear")] + [brows]
     for part in [a for a in anatomy if a]:  # G9 eyes/mouth/lashes/tear/brows are separate figures
         for o in bpy.context.view_layer.objects:
@@ -372,7 +372,7 @@ for name in WANT:
             print("UVS", name, [(u.name, u.active_render) for u in body_mesh.data.uv_layers], flush=True)
         except Exception as e:
             print("UVFAIL", name, str(e)[:200], flush=True)
-    mats = ([preset, find("Anatomy/**/EG Kin Eyebrows !MAT.duf")] if name == "Kin" else
+    mats = ([preset] if name == "Kin" else
             [find(f"Characters/**/{name} G9 All MAT.duf"), find(f"Characters/**/{name} G9 Eyes.duf"), find(f"Characters/**/{name} G9 Eyelashes.duf")])
     for mat in [m for m in mats if m]:  # skin, eyes, lashes, brows textures (the figure preset carries shape only)
         for o in bpy.context.view_layer.objects:
