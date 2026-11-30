@@ -1,0 +1,10 @@
+# TTS-only spelling of the numbers (captions always show script.txt exactly)
+Hoover Dam was never a tomb for its workers.
+You're an inspector in Black Canyon in nineteen thirty-three.
+The rumor says men fell into the wet concrete and stayed inside.
+Engineers knew one giant pour would take a hundred and twenty-five years to cool and would crack.
+So they poured it in about two hundred fifteen separate blocks, five feet at a time.
+Ice water ran through five hundred eighty-two miles of steel pipe buried in the concrete.
+Officially, ninety-six men died building the dam, but none were sealed inside.
+The only things buried in Hoover Dam are pipes, not people.
+That's why it was never a tomb.

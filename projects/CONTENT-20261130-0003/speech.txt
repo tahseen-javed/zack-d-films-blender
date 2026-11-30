@@ -1,0 +1,12 @@
+# TTS-only spelling of the numbers (captions always show script.txt exactly)
+A wave of molasses once hit Boston at thirty-five miles per hour.
+You're standing on Commercial Street in January, nineteen nineteen.
+Everyone says molasses is the slowest thing on Earth.
+Then the steel tank beside you splits open.
+It held two point three million gallons.
+Workers had reported leaks, and the company painted the tank brown to hide them.
+Now a brown wave twenty-five feet tall rolls down the street.
+Freezing air thickens the syrup and traps everyone it touches.
+By sunset, twenty-one people had died and about one hundred fifty were hurt.
+Slow as molasses was a lie that day.
+Pressure turned syrup into a wave.

@@ -1,0 +1,21 @@
+{
+ "id": "CONTENT-20261130-0003",
+ "version": "v1",
+ "title": "04 - The Molasses Wave",
+ "type": "D POV history (short, REFERENCE_12)",
+ "voice": "am_fenrir",
+ "speed": 0.94,
+ "trim_silence": true,
+ "whisper_model": "small.en",
+ "lufs": -14,
+ "duration_s": 36.0,
+ "chunks": 31,
+ "hook_text": "BOSTON'S SYRUP\nTSUNAMI",
+ "shots": [
+  [
+   0,
+   "a"
+  ]
+ ],
+ "sfx": []
+}

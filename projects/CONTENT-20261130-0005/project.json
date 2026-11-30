@@ -1,0 +1,21 @@
+{
+ "id": "CONTENT-20261130-0005",
+ "version": "v1",
+ "title": "06 - Not a Tomb",
+ "type": "D POV history myth-check (short, REFERENCE_12)",
+ "voice": "am_fenrir",
+ "speed": 0.94,
+ "trim_silence": true,
+ "whisper_model": "small.en",
+ "lufs": -14,
+ "duration_s": 36.0,
+ "chunks": 31,
+ "hook_text": "BODIES IN\nTHE DAM?",
+ "shots": [
+  [
+   0,
+   "a"
+  ]
+ ],
+ "sfx": []
+}

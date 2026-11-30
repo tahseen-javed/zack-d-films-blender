@@ -1,0 +1,21 @@
+{
+ "id": "CONTENT-20261130-0004",
+ "version": "v1",
+ "title": "05 - Money Cops",
+ "type": "D POV history (short, REFERENCE_12)",
+ "voice": "am_fenrir",
+ "speed": 0.94,
+ "trim_silence": true,
+ "whisper_model": "small.en",
+ "lufs": -14,
+ "duration_s": 36.0,
+ "chunks": 31,
+ "hook_text": "NOT BUILT TO\nGUARD PRESIDENTS",
+ "shots": [
+  [
+   0,
+   "a"
+  ]
+ ],
+ "sfx": []
+}
