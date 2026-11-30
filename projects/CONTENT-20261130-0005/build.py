@@ -112,10 +112,11 @@ def concrete_mat(name, wet=False, heat=False):
         hz.inputs["Scale"].default_value = 0.08
         L.new(geo.outputs["Position"], hz.inputs["Vector"])
         hr = N.new("ShaderNodeValToRGB")
-        hr.color_ramp.elements[0].color, hr.color_ramp.elements[1].color = (1.0, 0.2, 0.02, 1), (1.0, 0.65, 0.15, 1)
+        hr.color_ramp.elements[0].color, hr.color_ramp.elements[1].color = (1.0, 0.1, 0.01, 1), (1.0, 0.38, 0.04, 1)
         L.new(hz.outputs["Fac"], hr.inputs["Fac"])
         L.new(hr.outputs["Color"], b.inputs["Emission Color"])
-        L.new(H.math_node(nt, "MULTIPLY", hv.outputs[0], None, vb=1.6), b.inputs["Emission Strength"])
+        # 0.55 (was 1.6): sun + strong emission washed the whole monolith shot out to pale peach (v1 final, 11-15.5 s)
+        L.new(H.math_node(nt, "MULTIPLY", hv.outputs[0], None, vb=0.55), b.inputs["Emission Strength"])
     L.new(b.outputs[0], out.inputs[0])
     return m
 
