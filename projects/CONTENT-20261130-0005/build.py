@@ -31,7 +31,8 @@ TAG = "kit-chars-v2"
 LIFT = 1.524           # 5 ft
 CW = 8.0               # column width (m)
 NX, NY = 10, 5         # columns across the canyon (x) and through the dam (y)
-PC = (5, 2)            # the column being poured (hook / loop / rumor)
+PC = (5, 0)            # the column being poured (front row: hook / loop / rumor)
+PI = (4, 0)            # the inspector's column
 XC = Vector((0.0, 600.0, 0.0))  # x-ray pipe set (one big cutaway column)
 G_S = {}
 
@@ -83,19 +84,19 @@ def concrete_mat(name, wet=False, heat=False):
     sep = N.new("ShaderNodeSeparateXYZ")
     L.new(geo.outputs["Position"], sep.inputs[0])
     fr = H.math_node(nt, "FLOORED_MODULO", sep.outputs["Z"], None, vb=LIFT)
-    line = H.math_node(nt, "LESS_THAN", fr, None, vb=0.06)
+    line = H.math_node(nt, "LESS_THAN", fr, None, vb=0.1)
     nz = N.new("ShaderNodeTexNoise")
     nz.inputs["Scale"].default_value = 0.9
     nz.inputs["Detail"].default_value = 10.0
     L.new(geo.outputs["Position"], nz.inputs["Vector"])
     cr = N.new("ShaderNodeValToRGB")
-    cr.color_ramp.elements[0].color, cr.color_ramp.elements[1].color = (0.42, 0.4, 0.37, 1), (0.74, 0.71, 0.66, 1)
+    cr.color_ramp.elements[0].color, cr.color_ramp.elements[1].color = (0.27, 0.26, 0.24, 1), (0.52, 0.5, 0.46, 1)
     L.new(nz.outputs["Fac"], cr.inputs["Fac"])
     mix = N.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     L.new(line, mix.inputs["Factor"])
     L.new(cr.outputs["Color"], mix.inputs[6])
-    mix.inputs[7].default_value = (0.22, 0.21, 0.2, 1)
+    mix.inputs[7].default_value = (0.12, 0.115, 0.11, 1)
     b = N.new("ShaderNodeBsdfPrincipled")
     L.new(mix.outputs[2], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = 0.12 if wet else 0.85
@@ -132,10 +133,14 @@ def flow_mat(name, col=(0.2, 0.9, 1.0), speed=1.5, scale=0.6):
     wv.inputs["Scale"].default_value = scale
     wv.inputs["Distortion"].default_value = 0.0
     L.new(mp.outputs[0], wv.inputs["Vector"])
-    em = N.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (*col, 1)
-    L.new(H.math_node(nt, "ADD", H.math_node(nt, "MULTIPLY", wv.outputs["Fac"], None, vb=7.0), None, vb=1.2), em.inputs["Strength"])
-    L.new(em.outputs[0], out.inputs[0])
+    b = N.new("ShaderNodeBsdfPrincipled")
+    b.inputs["Base Color"].default_value = (0.08, 0.12, 0.15, 1)
+    b.inputs["Metallic"].default_value = 0.8
+    b.inputs["Roughness"].default_value = 0.3
+    b.inputs["Emission Color"].default_value = (*col, 1)
+    band = H.math_node(nt, "POWER", wv.outputs["Fac"], None, vb=6.0)
+    L.new(H.math_node(nt, "ADD", H.math_node(nt, "MULTIPLY", band, None, vb=5.0), None, vb=0.08), b.inputs["Emission Strength"])
+    L.new(b.outputs[0], out.inputs[0])
     return m
 
 
@@ -334,7 +339,7 @@ def build(profile, fps):
          "bucket": K.mat("bucket", (0.55, 0.35, 0.08), 0.5, metal=0.6), "paper": K.mat("paper", (0.95, 0.9, 0.78), 0.8),
          "ink": K.mat("ink", (0.05, 0.04, 0.03), 0.6), "ink_red": K.mat("ink_red", (0.7, 0.02, 0.02), 0.5),
          "cyan": K.emis("cyan", (0.2, 0.9, 1.0), 7.0), "red": K.emis("redx", (1.0, 0.1, 0.04), 10.0), "green": K.emis("green", (0.2, 1.0, 0.35), 9.0),
-         "ghost": K.fx("ghost", (0.75, 0.95, 1.0), 3.0, "ghost", blend=0.35), "xray": K.fx("xray", (0.25, 0.8, 1.0), 1.6, "ghost", blend=0.25),
+         "ghost": K.fx("ghost", (0.8, 0.97, 1.0), 6.0, "ghost", blend=0.45), "xray": K.fx("xray", (0.25, 0.8, 1.0), 1.0, "ghost", blend=0.2),
          "felt": K.mat("hat_white", (0.9, 0.9, 0.88), 0.4), "cap": K.mat("hat_white", (0.9, 0.9, 0.88), 0.4),
          "shirt": K.mat("shirt_khaki", (0.55, 0.45, 0.28), 0.85), "denim": K.mat("denim", (0.12, 0.2, 0.38), 0.85),
          "helmet": K.mat("helmet", (0.92, 0.92, 0.9), 0.35, coat=0.5), "frost": K.mat("frost", (0.85, 0.93, 1.0), 0.3, coat=0.8)}
@@ -371,8 +376,8 @@ def build(profile, fps):
     stream.location = (gate.x, gate.y, (gate.z + top.z) / 2)
     stream.scale = (1, 1, L_ / 2)
     K.show(stream, spans("hook", "rumor", "loop"))
-    splash = H.ballistic("splash", [top + Vector((RNG.uniform(-0.4, 0.4), RNG.uniform(-0.4, 0.4), 0.05)) for _ in range(160)], M["wet"],
-                         period=0.7, grav=9.8, r=0.06, seed=4)
+    splash = H.ballistic("splash", [top + Vector((RNG.uniform(-0.4, 0.4), RNG.uniform(-0.4, 0.4), 0.05)) for _ in range(110)], M["wet"],
+                         period=0.7, grav=9.8, r=0.028, seed=4)
     K.show(splash, spans("hook", "rumor", "loop"))
 
     # ---- people: inspector (VIC, white hard hat), two workers, the ghost (DET)
@@ -402,8 +407,8 @@ def build(profile, fps):
     cb.location, cb.rotation_euler = hl + Vector((0.0, -0.06, 0.06)), (rad(60), 0, 0)
     K.bone_parent(cb, ai, "hand_l")
     ctop = pc + Vector((0, 0, hp))  # top of the poured column (forms around it)
-    edge = col_xy(PC[0] + 1, PC[1]) + Vector((0, 0, heights[(PC[0] + 1, PC[1])]))
-    H.perform(ai, [(0, D, edge + Vector((-2.2, -2.6, 0)), edge + Vector((-2.0, -2.6, 0)), 35, p_inspect, None, 1)])
+    edge = col_xy(*PI) + Vector((0, 0, heights[PI]))
+    H.perform(ai, [(0, D, edge + Vector((0.6, -2.8, 0)), edge + Vector((0.8, -2.8, 0)), -15, p_inspect, None, 1)])
     K.show(ai, spans("hook", "inspector", "lift", "loop"))
     H.perform(aw1, [(0, D, ctop + Vector((-2.4, -2.2, 0.9)), ctop + Vector((-2.2, -2.0, 0.9)), 20, p_work, None, 1)])
     H.perform(aw2, [(0, D, ctop + Vector((2.6, 1.8, 0.9)), ctop + Vector((2.5, 1.6, 0.9)), 200, p_work, None, 1)])
@@ -412,16 +417,21 @@ def build(profile, fps):
     # the ghost falls into the wet pour, sinks, is seen inside (x-ray) - only in the rumor + only shots
     t_fall, t_in = W[21]["t0"], W[27]["t0"]
     gx = ctop + Vector((0.8, -0.4, 0))
-    H.perform(ag, [(0, t_fall, gx + Vector((0, 0, 7.0)), gx + Vector((0, 0, 6.6)), 30, p_fall, None, 1),
+    gxi = gx + Vector((0.1, 0, -2.4))
+    H.perform(ag, [(0, hk[1], gxi, gxi + Vector((0, 0, -0.3)), 60, p_fall, None, 1),
+                   (ru[0], t_fall, gx + Vector((0, 0, 7.0)), gx + Vector((0, 0, 6.6)), 30, p_fall, None, 1),
                    (t_fall, t_fall + 0.9, gx + Vector((0, 0, 6.6)), gx + Vector((0.1, 0, 0.2)), 50, p_fall, None, 1),
-                   (t_fall + 0.9, D, gx + Vector((0.1, 0, 0.2)), gx + Vector((0.1, 0, -1.6)), 60, p_fall, None, 1)])
-    K.show(ag, [(ru[0], ru[1]), (on[0], W[91]["t0"] + 0.4)])
+                   (t_fall + 0.9, lp[0], gx + Vector((0.1, 0, 0.2)), gx + Vector((0.1, 0, -1.6)), 60, p_fall, None, 1),
+                   (lp[0], D, gxi + Vector((0, 0, 0.3)), gxi, 60, p_fall, None, 1)])
+    K.show(ag, [(0, 1.5), (ru[0], ru[1]), (on[0], W[91]["t0"] + 0.4), (lp[1] - 1.0, D + 1)])
     q = qmark(M["cyan"], gx + Vector((0, -0.8, 4.2)), 1.0)
     K.pop(q, W[20]["t0"], ru[1])
+    q0 = qmark(M["cyan"], gxi + Vector((1.4, -4.4, 0.6)), 0.35)
+    K.pop(q0, 0.02, 1.5)
+    K.pop(q0, lp[1] - 0.9)
     rum = K.box(pc.x - CW / 2 + 0.1, pc.x + CW / 2 - 0.1, pc.y - CW / 2 + 0.1, pc.y + CW / 2 - 0.1, 0, hp + 0.9, M["xray"], bevel=0, name="rumor_xray")
-    K.show(rum, [(t_in - 0.1, ru[1])])
-    K.hide_during(cols[PC], [(t_in - 0.1, ru[1])])
-    K.hide_during(wet, [(t_in - 0.1, ru[1])])
+    K.show(rum, [(0, 1.5), (t_in - 0.1, ru[1]), (lp[1] - 1.0, D + 1)])
+    HID = {"pc": [(0, 1.5), (t_in - 0.1, ru[1]), (lp[1] - 1.0, D + 1)], "wet": [(0, 1.5), (t_in - 0.1, ru[1]), (lp[1] - 1.0, D + 1)]}
 
     # ---- monolith (one giant pour) with heat + cracks; grid hidden meanwhile
     mono_sp = [(po[0], cr[1])]
@@ -434,8 +444,8 @@ def build(profile, fps):
         if o is not cols[PC] and o is not wet:
             K.hide_during(o, mono_sp)
     K.hide_during(bpy.data.objects["forms"], mono_sp + [bl])
-    K.hide_during(wet, [bl])
-    tg1 = H.tag("ONE GIANT POUR?", Vector((0, -NY * CW / 2 - 1.5, 60)), 0, M, size=2.0)
+    HID["wet"].append(bl)
+    tg1 = H.tag("ONE GIANT POUR?", Vector((0, -NY * CW / 2 - 1.5, 64)), 0, M, size=3.6)
     K.pop(tg1, W[32]["t0"], po[1])
     arc_root = K.empty("arc125", Vector((0, -NY * CW / 2 - 2.0, 30)), rot=(rad(90), 0, 0))
     for k in range(30):
@@ -451,7 +461,7 @@ def build(profile, fps):
                                           (6, 26, -1, -0.3))):
         segs = crack_line(M["red"], Vector((sx, -NY * CW / 2 - 0.25, sz)), (dx, 0, dz), n=10, step=2.4, seed=k)
         for n_, sg in enumerate(segs):
-            K.pop(sg, W[42]["t0"] - 0.2 + 0.05 * n_ + 0.04 * k, cr[1])
+            K.pop(sg, W[42]["t0"] - 0.2 + 0.03 * n_ + 0.02 * k, cr[1])
         cracks += segs
 
     # ---- blocks rising (staggered), one lift growing with a 5 FT bar
@@ -478,14 +488,32 @@ def build(profile, fps):
     K.pop(bar, W[52]["t0"], li[1])
 
     # ---- x-ray pipes set (one big cutaway column with coils + frost)
-    K.box(XC.x - 40, XC.x + 40, XC.y - 40, XC.y + 40, -0.1, 0.0, M["sand"], name="xc_floor", bevel=0)
-    xs = K.box(XC.x - 7.6, XC.x + 7.6, XC.y - 7.6, XC.y + 7.6, 0, 10.0, M["xray"], bevel=0, name="xc_column")
-    del xs
+    K.box(XC.x - 40, XC.x + 40, XC.y - 40, XC.y + 40, -0.1, 0.0, K.mat("xc_floor", (0.01, 0.02, 0.04), 0.4), name="xc_floor", bevel=0)
+    dome = K.prim("S", (45, 45, 45), XC, m=K.emis("xc_sky", (0.01, 0.035, 0.09), 1.0), name="xc_dome", verts=32)
+    for pl in dome.data.polygons:
+        pl.flip()
+    gr = []
+    for k in range(-10, 11):
+        gr.append((XC.x + k * 3 - 0.03, XC.x + k * 3 + 0.03, XC.y - 30, XC.y + 30, 0.0, 0.02, 0))
+        gr.append((XC.x - 30, XC.x + 30, XC.y + k * 3 - 0.03, XC.y + k * 3 + 0.03, 0.0, 0.02, 0))
+    H.boxes("xc_grid", gr, [K.emis("cyan_dim", (0.2, 0.9, 1.0), 1.2)])
+    ed = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            ed.append((XC.x + sx * 7.6 - 0.05, XC.x + sx * 7.6 + 0.05, XC.y + sy * 7.6 - 0.05, XC.y + sy * 7.6 + 0.05, 0, 10.0, 0))
+        for z in (0.0, 10.0):
+            ed.append((XC.x + sx * 7.6 - 0.05, XC.x + sx * 7.6 + 0.05, XC.y - 7.6, XC.y + 7.6, z - 0.05, z + 0.05, 0))
+            ed.append((XC.x - 7.6, XC.x + 7.6, XC.y + sx * 7.6 - 0.05, XC.y + sx * 7.6 + 0.05, z - 0.05, z + 0.05, 0))
+    H.boxes("xc_edges", ed, [M["cyan"]])
+    ll = []
     for z in range(1, 7):
-        K.box(XC.x - 7.62, XC.x + 7.62, XC.y - 7.62, XC.y + 7.62, z * LIFT - 0.02, z * LIFT + 0.02, M["cyan"], bevel=0, name="lift_line")
-    coils = pipes(M, XC)
+        for sx in (-1, 1):
+            ll.append((XC.x + sx * 7.6 - 0.03, XC.x + sx * 7.6 + 0.03, XC.y - 7.6, XC.y + 7.6, z * LIFT - 0.03, z * LIFT + 0.03, 0))
+            ll.append((XC.x - 7.6, XC.x + 7.6, XC.y + sx * 7.6 - 0.03, XC.y + sx * 7.6 + 0.03, z * LIFT - 0.03, z * LIFT + 0.03, 0))
+    H.boxes("lift_lines", ll, [K.emis("cyan_dim", (0.2, 0.9, 1.0), 1.2)])
+    coils = pipes(M, XC, levels=(2.0, 3.5, 5.0, 6.5), step=1.1)
     del coils
-    fr_ = H.appear("pipe_frost", [XC + Vector((RNG.uniform(-7, 7), RNG.uniform(-7, 7), RNG.choice((2.0, 3.5, 5.0, 6.5, 8.0)) + 0.07)) for _ in range(1500)],
+    fr_ = H.appear("pipe_frost", [XC + Vector((RNG.uniform(-7, 7), RNG.uniform(-7, 7), RNG.choice((2.0, 3.5, 5.0, 6.5, 8.0)) + 0.07)) for _ in range(600)],
                    M["frost"], pi[0] + 0.6, 3.0, r=0.03, seed=6)
     del fr_
     pt = H.tag("582 MILES\nOF PIPE", XC + Vector((0, -8.4, 11.5)), 0, M, size=0.7)
@@ -498,14 +526,16 @@ def build(profile, fps):
     hats = K.empty("hats", Vector((0, -NY * CW / 2 + 2.5, 0)))
     zc = min(heights[(i, 0)] for i in range(NX))
     hats.location.z = 0
+    FLD = Vector((6.0, -23.1, 0.0))  # memorial field on the canyon floor in front of the dam
     for n_ in range(96):
-        i, j = n_ % 24, n_ // 24
-        c = Vector((-27.6 + i * 2.4, -NY * CW / 2 + 1.2 + j * 1.6, heights[(min(NX - 1, int((-27.6 + i * 2.4 + NX * CW / 2) // CW)), 0)] + 0.02))
-        hh = K.prim("S", (0.17, 0.19, 0.13), c, m=M["helmet"], name="memorial_hat", verts=16)
-        K.prim("C", (0.22, 0.24, 0.008), c + Vector((0, 0, 0.0)), m=M["helmet"], name="memorial_brim", verts=20)
-        K.pop(hh, of[0] + 0.02 * n_, of[1])
+        i, j = n_ % 16, n_ // 16
+        c = FLD + Vector((-6.0 + i * 0.8, -2.0 + j * 0.8, 0.02))
+        hr_ = K.empty("memorial", c)
+        K.prim("S", (0.17, 0.19, 0.13), (0, 0, 0), m=M["helmet"], parent=hr_, name="memorial_hat", verts=16)
+        K.prim("C", (0.22, 0.24, 0.008), (0, 0, 0.0), m=M["helmet"], parent=hr_, name="memorial_brim", verts=20)
+        K.pop(hr_, of[0] + 0.012 * n_, of[1] + 20)
     del crest, zc
-    mt = H.tag("96 OFFICIAL\nDEATHS", Vector((0, -NY * CW / 2 - 2.0, 58)), 0, M, size=1.8)
+    mt = H.tag("96 OFFICIAL\nDEATHS", FLD + Vector((6.9, -0.6, 1.25)), -20, M, size=0.16)
     K.pop(mt, W[71]["t0"], of[1])
     scanner = K.box(-NX * CW / 2 - 2, NX * CW / 2 + 2, -NY * CW / 2 - 2, NY * CW / 2 + 2, -0.08, 0.08, K.fx("scanfx", (0.2, 1.0, 0.35), 5.0, "flat", alpha=0.35),
                     bevel=0, name="scanner")
@@ -525,9 +555,14 @@ def build(profile, fps):
         xr_cols.append(x)
         K.show(x, [scn, on])
     for o in cols.values():
-        K.hide_during(o, [scn, on])
+        if o is cols[PC]:
+            HID["pc"] += [scn, on]
+        else:
+            K.hide_during(o, [scn, on])
     K.hide_during(bpy.data.objects["forms"], [scn, on])
-    K.hide_during(wet, [scn, on])
+    HID["wet"] += [scn, on]
+    K.hide_during(cols[PC], sorted(HID["pc"]))
+    K.hide_during(wet, sorted(HID["wet"]))
     net = []
     for (i, j), o in cols.items():
         if (i + j) % 2 == 0:
@@ -552,18 +587,18 @@ def build(profile, fps):
     K.pop(ot, W[90]["t0"], on[1])
 
     # ---- extra fill from the canyon bounce
-    K.light("AREA", Vector((0, -120, 60)), 60000, (1.0, 0.75, 0.55), size=(120, 40), name="canyon_bounce", target=Vector((0, 0, 25)))
+    K.light("AREA", Vector((0, -120, 60)), 12000, (1.0, 0.75, 0.55), size=(120, 40), name="canyon_bounce", target=Vector((0, 0, 25)))
     tag_bc = H.tag("BLACK CANYON\n1933", edge + Vector((-6.0, -6.5, 3.2)), 15, M, size=0.4)
     K.pop(tag_bc, W[13]["t0"] - 0.1, ins[1])
 
     # ---------------------------------------------------------------- cameras
     a, b = hk  # HOOK: macro on the concrete stream into the wet pour -> crane back to the whole canyon
-    K.cam_shot("hook", a, b, [(0.0, top + Vector((1.6, -2.0, 1.6)), top + Vector((0.4, 0.3, 0.4))),
-                              (0.3, top + Vector((3.2, -6.0, 3.4)), top + Vector((0.3, 0.3, 1.0))),
+    K.cam_shot("hook", a, b, [(0.0, gxi + Vector((1.9, -5.2, 0.9)), gxi + Vector((0, 0, 0.2))),
+                              (0.3, gxi + Vector((4.5, -11.0, 3.5)), gxi + Vector((0, 0, 0.8))),
                               (0.7, top + Vector((24, -70, 24)), top + Vector((-4, 0, -8))),
                               (1.0, top + Vector((40, -125, 30)), Vector((0, 0, 28)))],
-               lens=[(0.0, 45), (0.3, 32), (0.7, 24), (1.0, 22)], fstop=2.8,
-               focus=[(0.0, top + Vector((0.4, 0.3, 0.6))), (0.4, top), (0.75, Vector((0, 0, 30)))], noise=1.1)
+               lens=[(0.0, 40), (0.3, 30), (0.7, 24), (1.0, 22)], fstop=2.8,
+               focus=[(0.0, gxi), (0.3, gxi), (0.75, Vector((0, 0, 30)))], noise=1.1)
     ih = ai.location + Vector((0, 0, 1.7))
     a, b = ins  # low-angle hero on the inspector at the column edge, canyon behind
     K.cam_shot("inspector", a, b, [(0.0, ih + Vector((1.8, -2.8, -1.25)), ih + Vector((0, 0, 0.1))),
@@ -574,7 +609,7 @@ def build(profile, fps):
     K.cam_shot("rumor", a, b, [(0.0, gx + Vector((5.0, -6.5, 8.5)), gx + Vector((0, 0, 6.0))),
                                ((t_fall - a) / (b - a), gx + Vector((4.0, -6.0, 6.0)), gx + Vector((0, 0, 5.5))),
                                (u_in, gx + Vector((3.0, -7.0, 2.6)), gx + Vector((0, 0, 0.5))),
-                               (1.0, gx + Vector((-1.0, -11.0, -1.0)), gx + Vector((0, 0, -1.6)))], lens=(26, 30), fstop=4.0,
+                               (1.0, gx + Vector((-1.0, -9.0, -4.0)), gx + Vector((0, 0, -1.8)))], lens=(26, 30), fstop=4.0,
                focus=[(0.0, gx + Vector((0, 0, 6))), (u_in, gx), (1.0, gx + Vector((0, 0, -1.4)))], whip_in=70, noise=1.0)
     a, b = po  # the monolith rises (one giant pour)
     K.cam_shot("pour", a, b, [(0.0, Vector((-34, -110, 16)), Vector((0, 0, 24))),
@@ -601,9 +636,10 @@ def build(profile, fps):
                focus=[(0.0, XC + Vector((0, -3, 5))), (0.5, XC + Vector((1, 1, 4.2))), (1.0, XC + Vector((6, 7, 4.2)))], whip_in=-75, noise=1.0)
     a, b = of  # crane along the rows of white hard hats
     hz = heights[(5, 0)]
-    K.cam_shot("official", a, b, [(0.0, Vector((-32, -NY * CW / 2 - 6, hz + 3.0)), Vector((-18, -NY * CW / 2 + 3, hz))),
-                                  (1.0, Vector((10, -NY * CW / 2 - 9, hz + 6.5)), Vector((22, -NY * CW / 2 + 3, hz)))], lens=(26, 28), fstop=4.0,
-               focus=[(0.0, Vector((-18, -18, hz))), (1.0, Vector((18, -18, hz)))], whip_in=75, noise=1.0)
+    K.cam_shot("official", a, b, [(0.0, FLD + Vector((-8.5, -6.5, 1.1)), FLD + Vector((-2.0, 0.5, 0.6))),
+                                  (1.0, FLD + Vector((9.5, -6.8, 2.2)), FLD + Vector((4.5, 0.5, 1.4)))], lens=(26, 28), fstop=4.0,
+               focus=[(0.0, FLD + Vector((-3, -1, 0.1))), (1.0, FLD + Vector((6, -0.6, 1.0)))], whip_in=75, noise=1.0)
+    del hz
     a, b = scn  # green scanner sweeps down the x-ray dam, checks pop
     K.cam_shot("scan", a, b, [(0.0, Vector((-45, -95, 50)), Vector((0, 0, 30))),
                               (1.0, Vector((-15, -100, 20)), Vector((0, 0, 18)))], lens=(24, 24), fstop=8, focus=Vector((0, -20, 25)), whip_in=-75, noise=0.8)
@@ -613,10 +649,10 @@ def build(profile, fps):
                focus=gx, whip_in=75, noise=0.9)
     a, b = lp  # LOOP: back to the stream macro = frame 0
     K.cam_shot("loop", a, b, [(0.0, top + Vector((40, -125, 30)), Vector((0, 0, 28))),
-                              (0.55, top + Vector((6, -16, 7)), top + Vector((0, 0, 1))),
-                              (1.0, top + Vector((1.6, -2.0, 1.6)), top + Vector((0.4, 0.3, 0.4)))],
-               lens=[(0.0, 22), (0.55, 30), (1.0, 45)], fstop=2.8,
-               focus=[(0.0, Vector((0, 0, 30))), (0.6, top), (1.0, top + Vector((0.4, 0.3, 0.6)))], whip_in=-70, noise=1.1)
+                              (0.55, gxi + Vector((4.5, -11.0, 3.5)), gxi + Vector((0, 0, 0.8))),
+                              (1.0, gxi + Vector((1.9, -5.2, 0.9)), gxi + Vector((0, 0, 0.2)))],
+               lens=[(0.0, 22), (0.55, 30), (1.0, 40)], fstop=2.8,
+               focus=[(0.0, Vector((0, 0, 30))), (0.6, gxi), (1.0, gxi)], whip_in=-70, noise=1.1)
 
     cap = K.captions_ref(sc, W, D, proj.get("hook_text", "BODIES IN\nTHE DAM?"), ("BODIES",), 3.0)
     K.compositor(sc, cap)
