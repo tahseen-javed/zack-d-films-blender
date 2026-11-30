@@ -336,7 +336,8 @@ def build(profile, fps):
     sh = shop(M)
     exterior(M)
     bub = bubble(M)
-    K.light("SUN", (0, 0, 20), 0.5, (0.5, 0.62, 1.0), name="moon")
+    K.light("SUN", (0, 0, 20), 1.4, (0.5, 0.62, 1.0), name="moon")
+    K.light("AREA", (-4, -11, 5), 900, (0.45, 0.6, 1.0), size=(14, 3), name="street_moonfill", target=(-4, -5, 1.2))
     bpy.data.objects["moon"].rotation_euler = (rad(55), 0, rad(-30))
     K.light("AREA", (0, -1.0, 3.3), 120, (1.0, 0.75, 0.5), size=(6, 4), name="room_fill", target=(0, 0, 0))
 
@@ -556,19 +557,25 @@ def build(profile, fps):
     mc = H.tag("MONEY COPS", Vector((0.0, -1.95, 2.18)), 0, M, size=0.13)
     K.pop(mc, W[90]["t0"], su[1])
 
+    # ---- press key light (hook / loop macro) + cyan rim
+    pbk = PP + Vector((-0.38, 0.0, 1.08))
+    K.light("SPOT", pbk + Vector((-1.2, -1.6, 1.5)), 260, (1.0, 0.72, 0.42), size=0.15, name="press_key", target=pbk, spot=45)
+    K.light("SPOT", pbk + Vector((0.6, 1.4, 0.9)), 180, (0.3, 0.75, 1.0), size=0.1, name="press_rim", target=pbk, spot=50)
     # ---- extra light on people
     K.light("AREA", (-1.5, -4.0, 2.6), 160, (1.0, 0.82, 0.62), size=1.5, name="key_people", target=(0, -1.3, 1.4))
     K.light("SPOT", (0.5, 2.5, 2.9), 300, (0.3, 0.55, 1.0), size=0.1, name="rim_people", target=(0, -1.3, 1.6), spot=60)
 
     # ---------------------------------------------------------------- cameras
-    pb = PP + Vector((-0.38, 0.0, 1.08))  # platen / bed gap
-    a, b = hk  # HOOK: macro on the slamming press, pull back + up through the money rain to the agent with the fake
-    K.cam_shot("hook", a, b, [(0.0, pb + Vector((-0.6, -0.32, 0.06)), pb + Vector((0.05, 0.02, 0))),
-                              (0.3, pb + Vector((-1.25, -0.85, 0.25)), pb + Vector((-0.3, 0, -0.05))),
-                              (0.62, Vector((-0.6, -2.7, 2.1)), Vector((1.6, -0.1, 1.45))),
+    sc.frame_set(1)
+    hl0 = K.bone_world(A["you"], "hand_l", tail=True)
+    face = K.bone_world(A["you"], "head") + Vector((0, 0, 0.08))
+    a, b = hk  # HOOK: macro on the red-outlined fake in your hand inside the money rain -> arc to the magnifier face -> wide room
+    K.cam_shot("hook", a, b, [(0.0, hl0 + Vector((-0.32, -0.38, 0.08)), hl0 + Vector((0.02, 0.0, 0.0))),
+                              (0.4, face + Vector((0.45, -0.95, -0.05)), face + Vector((0, 0, -0.05))),
+                              (0.7, Vector((-0.6, -2.7, 2.1)), Vector((1.6, -0.1, 1.45))),
                               (1.0, Vector((-1.4, -2.3, 1.75)), Vector((1.5, -0.1, 1.55)))],
-               lens=[(0.0, 55), (0.3, 40), (0.62, 28), (1.0, 32)], fstop=2.8,
-               focus=[(0.0, pb), (0.5, Vector((1.5, -0.15, 1.5))), (1.0, Vector((1.5, -0.15, 1.6)))], noise=1.1, shake=(hk[0] + 0.12, hk[0] + 0.95))
+               lens=[(0.0, 50), (0.4, 45), (0.7, 28), (1.0, 32)], fstop=2.8,
+               focus=[(0.0, hl0), (0.4, face), (0.75, Vector((1.5, -0.15, 1.5)))], noise=1.1, shake=(hk[0] + 0.95,))
     a, b = ag  # low-angle tracking with the agent on the street, dome far behind
     K.cam_shot("agent", a, b, [(0.0, Vector((-4.6, -7.6, 0.45)), Vector((-8.0, -5.0, 1.6))),
                                (1.0, Vector((0.2, -7.4, 0.6)), Vector((-2.6, -5.0, 1.9)))], lens=(22, 26), fstop=2.8,
@@ -616,10 +623,10 @@ def build(profile, fps):
                focus=[(0.0, Vector((-2.4, -1.3, 1.6))), (0.5, Vector((0, -1.3, 1.6))), (1.0, Vector((2.4, -1.3, 1.6)))], whip_in=80, noise=1.0)
     a, b = lp  # LOOP: back to the press macro = frame 0
     K.cam_shot("loop", a, b, [(0.0, Vector((-1.4, -2.3, 1.75)), Vector((1.5, -0.1, 1.55))),
-                              (0.55, pb + Vector((-1.2, -0.9, 0.3)), pb + Vector((-0.3, 0, 0.0))),
-                              (1.0, pb + Vector((-0.6, -0.32, 0.06)), pb + Vector((0.05, 0.02, 0)))],
-               lens=[(0.0, 32), (0.55, 40), (1.0, 55)], fstop=2.8,
-               focus=[(0.0, Vector((1.5, -0.15, 1.6))), (0.6, pb)], whip_in=-75, noise=1.1, shake=(lp[0] + 0.4, lp[0] + 1.25))
+                              (0.5, face + Vector((0.45, -0.95, -0.05)), face + Vector((0, 0, -0.05))),
+                              (1.0, hl0 + Vector((-0.32, -0.38, 0.08)), hl0 + Vector((0.02, 0.0, 0.0)))],
+               lens=[(0.0, 32), (0.5, 45), (1.0, 50)], fstop=2.8,
+               focus=[(0.0, Vector((1.5, -0.15, 1.6))), (0.5, face), (0.9, hl0)], whip_in=-75, noise=1.1, shake=(lp[0] + 0.4,))
 
     cap = K.captions_ref(sc, W, D, proj.get("hook_text", "NOT BUILT TO\nGUARD PRESIDENTS"), ("NOT", "GUARD"), 3.0)
     K.compositor(sc, cap)
