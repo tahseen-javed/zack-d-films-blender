@@ -1,0 +1,16 @@
+{
+ "id": "CONTENT-20261130-0002",
+ "version": "v1",
+ "title": "03 - The Painting Got It Wrong",
+ "type": "B explainer (REFERENCE_12)",
+ "voice": "am_fenrir",
+ "speed": 0.94,
+ "trim_silence": true,
+ "whisper_model": "small.en",
+ "lufs": -14,
+ "duration_s": 30.0,
+ "chunks": 30,
+ "hook_text": "3 LIES IN\nONE PAINTING",
+ "shots": [],
+ "sfx": []
+}
