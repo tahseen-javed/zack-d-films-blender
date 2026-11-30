@@ -25,6 +25,11 @@ while s <= frames:
     e = min(s + chunk - 1, frames)
     include.append({"idx": idx, "start": s, "end": e})
     s, idx = e + 1, idx + 1
+only = [int(x) for x in re.findall(r"\d+", os.environ.get("ONLY_CHUNKS", ""))]
+if only:  # partial re-render: keep chunk boundaries identical, render only the listed indexes
+    include = [c for c in include if c["idx"] in only]
+    if not include:
+        sys.exit("only_chunks matched no chunk")
 
 with open(os.environ["GITHUB_OUTPUT"], "a") as f:
     f.write(f"matrix={json.dumps({'include': include})}\nfps={fps}\nframes={frames}\n")

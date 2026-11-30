@@ -22,6 +22,14 @@ on:
         type: choice
         options: [all, voice]
         default: all
+      only_chunks:
+        description: "Optional: re-render only these chunk indexes (comma list, e.g. 1,2,3); empty = all"
+        required: false
+        default: ""
+      reuse_run:
+        description: "Optional: run ID whose chunk-* artifacts fill the chunks not re-rendered (use with only_chunks)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -39,6 +47,7 @@ jobs:
         env:
           PROJECT: ${{ inputs.project }}
           PROFILE: ${{ inputs.profile }}
+          ONLY_CHUNKS: ${{ inputs.only_chunks }}
         run: python3 scripts/plan_chunks.py "$PROJECT" "$PROFILE"
 
   voice:
@@ -161,11 +170,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install FFmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Reuse chunks from an earlier run (only when reuse_run is set)
+        if: inputs.reuse_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          merge-multiple: true
+          path: chunks_old
+          run-id: ${{ inputs.reuse_run }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           pattern: chunk-*
           merge-multiple: true
           path: chunks
+      - name: Fill missing chunks from the earlier run (new chunks win)
+        if: inputs.reuse_run != ''
+        run: |
+          cp -n chunks_old/*.mp4 chunks/
+          ls chunks | wc -l
       - uses: actions/download-artifact@v4
         with:
           name: voice

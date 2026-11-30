@@ -1056,7 +1056,9 @@ def build(profile, fps):
                 fc = pr.driver_add("rotation_euler", ax)
                 fc.driver.expression = f"frame * {sp:.3f}"
     wfx = K.empty("wave_fx", (0, 0, 0))
-    mph = K.text3d("35 MPH", 1.7, M["cyan"], (5.0, -2.5, 10.2), (rad(62), 0, rad(90)), parent=wfx, extrude=0.06)
+    # rides with the wave 6-10 m in front of the hook camera (the old spot sat on the camera path: white frames at 2.5 s)
+    mph = K.text3d("35 MPH", 0.9, M["cyan"], (-1.5, -1.0, 8.2), (rad(62), 0, rad(90)), parent=wfx, extrude=0.06)
+    mph.data.align_x = "CENTER"
     mph.data.align_y = "CENTER"
     bar = K.empty("dim25", (4.6, 2.6, 0), parent=wfx)
     K.prim("B", (0.07, 0.07, 3.8), (0, 0, 3.8), m=M["cyan"], parent=bar, name="dimbar25")
