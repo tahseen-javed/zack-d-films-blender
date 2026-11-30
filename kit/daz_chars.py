@@ -25,6 +25,11 @@ os.makedirs(OUT, exist_ok=True)
 for m in ("import_daz",):
     addon_utils.enable(m, default_set=True)
 from import_daz.settings import GS  # noqa: E402
+try:  # daz.load_uv lives in the optional "Mesh Tools" feature, which is off by default
+    import import_daz.mesh_tools as _daz_mesh_tools  # noqa: E402
+    _daz_mesh_tools.register()
+except Exception as e:
+    print("MESHTOOLS", e, flush=True)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import daz_fit  # noqa: E402
@@ -340,7 +345,7 @@ for name in WANT:
     def imp(path, **kw):  # every figure unmorphed; the character shape is fitted afterwards (kit/daz_fit.py)
         return bpy.ops.daz.easy_import_daz(filepath=path, files=[{"name": os.path.basename(path)}], directory=os.path.dirname(path) + "/",
                                            fitMeshes="UNIQUE", useMergeRigs=False, useEliminateEmpties=True, **kw)
-    r = imp(base, useMergeMaterials=True, useFacs=True, useFacsexpr=True)
+    r = imp(base, useMergeMaterials=False, useFacs=True, useFacsexpr=True)  # merging folded Head/Body/Arms into Legs
     body_rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
     body_mesh = next((o for o in bpy.data.objects if o.type == "MESH" and o.parent == body_rig), None)
     body_rig.name, body_mesh.name = name, name + " Body"
