@@ -37,3 +37,15 @@ Everything procedural in Blender by script (projects/CONTENT-20261130-0001/build
 | Montserrat ExtraBold (in-world 3D labels) | https://github.com/JulietaUla/Montserrat | SIL OFL 1.1 |
 | Narration voice | Kokoro-82M, am_fenrir, speed 0.94 | Apache-2.0 |
 | SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |
+
+## CONTENT-20261130-0002 "The Painting Got It Wrong" (Video 03, REFERENCE_12 style + 15.14 hook)
+Everything else is procedural in Blender by script (projects/CONTENT-20261130-0002/build.py, kit/povkit.py): the 1851 studio, the painted sunrise river, the night storm river, the Durham boats, the flag, the ice, the snow (Geometry Nodes) and the tags. The 1851 painting is only referenced by its subject; no image of the real painting is used.
+
+| Asset | Source | Licence |
+|---|---|---|
+| Crew characters (CH_VIC, CH_DET) | MPFB / MakeHuman system assets, release kit-chars-v2 | CC0 |
+| wood_floor_deck, painted_plaster_wall | https://polyhaven.com/textures | CC0 |
+| DejaVu Sans Bold (captions, hook text) | https://dejavu-fonts.github.io/ | Bitstream Vera / DejaVu free licence |
+| Montserrat ExtraBold (in-world tags) | https://github.com/JulietaUla/Montserrat | SIL OFL 1.1 |
+| Narration voice | Kokoro-82M, am_fenrir, speed 0.94 | Apache-2.0 |
+| SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |
