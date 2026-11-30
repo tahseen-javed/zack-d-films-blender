@@ -43,3 +43,42 @@ Palettes used so far: ROYAL RED. COLD NOIR stays reserved (reference sample).
 - Signature camera move: pull-out through the canvas into the studio at 1-3 s; brush sweep that splits the sky from sunrise to storm
 - Set pieces: red X on the flag with an "ADOPTED JUNE 1777" tag, snowstorm over ice, red glow outline on the wrong boat, 60 FT cyan dimension bar, top-view fleet with cyan dashed paths and the "ABOUT 2,400 SOLDIERS" tag, split-sky swap, loop back to frame 0
 - Transitions: continuous moves, fly-through the canvas, whip-ins; 10 cuts in 30.7 s
+
+## 04 - CONTENT-20261130-0003 "The Molasses Wave" (2026-11-30)
+- Type: D POV history (Boston, 15 Jan 1919), REFERENCE_12 style; 3-second hook text "BOSTON'S SYRUP / TSUNAMI" (15.14)
+- Hook type: 2 Impossible scale (a 25 ft syrup wave racing down a city street at real 35 mph speed)
+- Location: Commercial Street, North End (brick warehouses, the 50 ft tank in its yard, harbour masts); leak-wall close set; high-key x-ray set
+- Time of day: bright winter noon -> sunset for the toll
+- Palette: WINTER CYAN + MOLASSES AMBER (cyan sky, red brick, amber-brown syrup; cyan graphics, red pins only for victims)
+- Key light: 45 deg sun from the south-east + sky; warm key on the grocer display; orange sunset sun + visible sun disc
+- Hero prop: the molasses wave and the burst tank
+- Cast (MPFB clones in 1919 bowlers/caps): newspaper reader, two walkers, pointing worker, painter with roller, three trapped figures with red outlines
+- Signature camera move: racing backwards ahead of the wave at 35 mph, rising over the crest
+- Set pieces: tank panels bursting like doors, x-ray cutaway with 50 FT / 90 FT bars, roller painting brown over glowing leaks, frost spreading on the flood, sunset crane to a top-down with 21 red pins + 150 amber dots, snail vs molasses drip, red X on SLOW AS MOLASSES
+- Transitions: continuous moves with whip-ins, crane-ups, crash zoom on the split, loop back to frame 0
+
+## 05 - CONTENT-20261130-0004 "Money Cops" (2026-11-30)
+- Type: D POV history (Washington 1865, Secret Service origin), REFERENCE_12 style; hook text "NOT BUILT TO / GUARD PRESIDENTS"
+- Hook type: 4 Contradiction (the agent in a dark suit is examining a glowing fake note in a rain of money, not guarding anyone)
+- Location: counterfeiter's print shop at night + the gas-lit street outside (capitol-like dome far away)
+- Time of day: night
+- Palette: CRIME NIGHT BLUE + GAS AMBER + NOTE GREEN (red only for fakes)
+- Key light: gas lamps, cold moon window, cyan rim on the press
+- Hero prop: the fake note + magnifier; the platen press
+- Cast (MPFB clones): you (charcoal suit, bowler), counterfeiter (brown, cap, hands up), three more agents (navy/charcoal)
+- Signature camera move: macro on the red-outlined fake arcing to the face behind the magnifier
+- Set pieces: think bubble with a mansion diorama popped by a red X, door kick + fly-through, hundreds of multicolour bank notes, fake slipped into a stack, pie of stacks with a cyan 1/3 -> 1/2 arc, raid over the shoulder, calendar flipping 1865 -> 1901, spinning newspaper, row of money cops
+- Transitions: whip-ins, door fly-through, loop back to the fake note
+
+## 06 - CONTENT-20261130-0005 "Not a Tomb" (2026-11-30)
+- Type: D POV myth-check (Hoover Dam 1933), REFERENCE_12 style; hook text "BODIES IN / THE DAM?"
+- Hook type: 5 Forbidden macro (x-ray ghost worker inside a concrete column, pull back to the whole canyon)
+- Location: Black Canyon construction site (column dam, cableway bucket, red sandstone walls, river) + dark x-ray coil set
+- Time of day: desert noon
+- Palette: DESERT NOON (sky blue + red-orange rock + pale concrete; cyan x-ray, orange heat, red cracks, green checks)
+- Key light: high sun + warm canyon bounce
+- Hero prop: the concrete column / the cooling pipes
+- Cast (MPFB clones in white hard hats): inspector with clipboard, two pour workers, the translucent ghost (rumor)
+- Signature camera move: fly-through between glowing cooling coils
+- Set pieces: ghost falling into a wet pour with a neon question mark, hot monolith with a 125 YEARS rotation arc and red cracks, blocks rising, 5 FT lift bar, x-ray coils with flowing ice water, 96 white hard hats on the canyon floor, green scanner with checks, red X on the ghost
+- Transitions: crane pull-backs, whip-ins, fly-through, loop back to the x-ray ghost

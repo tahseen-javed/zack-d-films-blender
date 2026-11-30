@@ -49,3 +49,38 @@ Everything else is procedural in Blender by script (projects/CONTENT-20261130-00
 | Montserrat ExtraBold (in-world tags) | https://github.com/JulietaUla/Montserrat | SIL OFL 1.1 |
 | Narration voice | Kokoro-82M, am_fenrir, speed 0.94 | Apache-2.0 |
 | SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |
+
+## CONTENT-20261130-0003 "The Molasses Wave" (Video 04, REFERENCE_12 style + 15.14 hook)
+Procedural in Blender by script (projects/CONTENT-20261130-0003/build.py, kit/dushkit.py): Commercial Street 1919, the riveted tank with hinged panels, the lofted molasses wave with Geometry Nodes spray, flood, frost and snow, the leak wall, the x-ray cutaway, the grocer display, the snail, the trucks and all tags. Company and shop names are fictional (one sign uses our channel name).
+
+| Asset | Source | Licence |
+|---|---|---|
+| People (CH_VIC, CH_DET clones, recoloured) | MPFB / MakeHuman system assets, release kit-chars-v2 | CC0 |
+| cobblestone_floor_04, concrete_floor_02, snow_02, brick_wall_001, brick_wall_003, painted_worn_brick, brown_planks_05 | https://polyhaven.com/textures | CC0 |
+| street_lamp_01, wooden_barrels_01, wooden_crate_01/02, fire_hydrant, hand_truck, wooden_bucket_01, cement_bag, wooden_ladder, wine_barrel_01, rusted_wheel_rim_01 | https://polyhaven.com/models | CC0 |
+| DejaVu Sans Bold / Montserrat ExtraBold | dejavu-fonts / JulietaUla | DejaVu free licence / SIL OFL 1.1 |
+| Narration voice | Kokoro-82M, am_fenrir, speed 0.94 | Apache-2.0 |
+| SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |
+
+## CONTENT-20261130-0004 "Money Cops" (Video 05, REFERENCE_12 style + 15.14 hook)
+Procedural in Blender by script (projects/CONTENT-20261130-0004/build.py, kit/dushkit.py): the print shop and street, the platen press, procedural banknotes (fictional designs, no real currency art), money rain (Geometry Nodes), the think bubble diorama, calendar, newspaper (fictional paper name) and tags.
+
+| Asset | Source | Licence |
+|---|---|---|
+| People (CH_VIC, CH_DET clones, recoloured) | MPFB / MakeHuman system assets, release kit-chars-v2 | CC0 |
+| brick_wall_005, wood_floor_deck, cobblestone_floor_04, concrete_floor_02, brown_planks_05 | https://polyhaven.com/textures | CC0 |
+| wooden_barrels_01, painted_wooden_chair_01, wooden_bucket_01, vintage_oil_lamp, wooden_crate_02 | https://polyhaven.com/models | CC0 |
+| DejaVu Sans Bold / Montserrat ExtraBold | dejavu-fonts / JulietaUla | DejaVu free licence / SIL OFL 1.1 |
+| Narration voice | Kokoro-82M, am_fenrir, speed 0.94 | Apache-2.0 |
+| SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |
+
+## CONTENT-20261130-0005 "Not a Tomb" (Video 06, REFERENCE_12 style + 15.14 hook)
+Procedural in Blender by script (projects/CONTENT-20261130-0005/build.py, kit/dushkit.py): Black Canyon walls, the column dam with 5 ft lift lines, forms, cableway bucket and concrete stream, the ghost worker, the hot monolith, cracks, the x-ray cooling coils, the memorial hard hats, the scanner and tags.
+
+| Asset | Source | Licence |
+|---|---|---|
+| People (CH_VIC, CH_DET clones; ghost re-shaded) | MPFB / MakeHuman system assets, release kit-chars-v2 | CC0 |
+| red_sandstone_wall, rock_face, dirt, brown_planks_05 | https://polyhaven.com/textures | CC0 |
+| DejaVu Sans Bold / Montserrat ExtraBold | dejavu-fonts / JulietaUla | DejaVu free licence / SIL OFL 1.1 |
+| Narration voice | Kokoro-82M, am_fenrir, speed 0.94 | Apache-2.0 |
+| SFX + ambient bed | synthesized with numpy (scripts/sfx_synth.py) | own |
